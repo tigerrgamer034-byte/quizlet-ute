@@ -16,6 +16,8 @@
       --success: #23b26d;
       --danger: #ff4d4f;
       --warning: #ff9800;
+      --info: #0288d1;
+      --info-hover: #0277bd;
     }
 
     * {
@@ -60,11 +62,12 @@
       background-color: var(--primary);
       color: white;
       border: none;
-      padding: 10px 18px;
+      padding: 10px 16px;
       border-radius: 8px;
       font-weight: 600;
       cursor: pointer;
       transition: 0.2s ease;
+      font-size: 0.9rem;
     }
 
     .btn:hover {
@@ -108,6 +111,15 @@
 
     .btn-warning:hover {
       background-color: #e68900;
+    }
+
+    .btn-info {
+      background-color: var(--info);
+      color: white;
+    }
+
+    .btn-info:hover {
+      background-color: var(--info-hover);
     }
 
     .hidden {
@@ -203,7 +215,8 @@
 
     .test-mode-buttons {
       display: flex;
-      gap: 10px;
+      flex-wrap: wrap;
+      gap: 8px;
     }
 
     /* Thư mục & Thẻ học phần */
@@ -658,7 +671,8 @@
       <div class="action-bar">
         <h2 id="currentDeckTitle">Tên học phần</h2>
         <div class="test-mode-buttons">
-          <button class="btn btn-warning" id="startTypingTestBtn">✍️ Kiểm tra viết </button>
+          <button class="btn btn-warning" id="startTypingTestBtn">✍️ Gõ Tiếng Việt</button>
+          <button class="btn btn-info" id="startReverseTypingTestBtn">📖 Kiểm tra từ vựng (Gõ Tiếng Anh)</button>
           <button class="btn btn-primary" id="startMcqTestBtn">🎯 Trắc nghiệm 4 lựa chọn</button>
         </div>
       </div>
@@ -721,10 +735,10 @@
 
         <div class="test-prompt" id="testPromptText">Thuật ngữ hiển thị ở đây</div>
 
-        <!-- 1. Vùng làm bài: Gõ từ -->
+        <!-- 1. Vùng làm bài: Gõ từ (Xuôi & Ngược) -->
         <div id="typingArea">
           <div>
-            <input type="text" class="test-input" id="testAnswerInput" placeholder="Nhập nghĩa tiếng Việt..." autocomplete="off">
+            <input type="text" class="test-input" id="testAnswerInput" placeholder="Nhập câu trả lời..." autocomplete="off">
           </div>
 
           <div class="feedback-box hidden" id="feedbackBox">
@@ -820,7 +834,8 @@
     let currentDeckId = null;
     let currentCardIndex = 0;
 
-    let testMode = "TYPING";
+    // 'TYPING' (Anh -> Việt) | 'REVERSE_TYPING' (Việt -> Anh) | 'MCQ' (Trắc nghiệm)
+    let testMode = "TYPING"; 
     let testDeck = [];
     let testIndex = 0;
     let testScore = 0;
@@ -861,6 +876,7 @@
     const splitLimitRow = document.getElementById("splitLimitRow");
     const splitLimitInput = document.getElementById("splitLimitInput");
     const startTypingTestBtn = document.getElementById("startTypingTestBtn");
+    const startReverseTypingTestBtn = document.getElementById("startReverseTypingTestBtn");
     const startMcqTestBtn = document.getElementById("startMcqTestBtn");
 
     const testDeckTitle = document.getElementById("testDeckTitle");
@@ -1007,7 +1023,7 @@
 
           cardDiv.querySelector(".delete-btn").addEventListener("click", (e) => {
             e.stopPropagation();
-            if (confirm(`Bạn có chắc muốn xóa thư mục "${f.name}"? Các thư mục con và học phần bên trong sẽ được đưa ra cấp ngoài.`)) {
+            if (confirm(`Bạn có chắc muốn xóa thư mục "${f.name}"? Các mục con sẽ được đưa ra cấp ngoài.`)) {
               folders.forEach(sub => { if (sub.parentId === f.id) sub.parentId = currentFolderId; });
               decks.forEach(d => { if (d.folderId === f.id) d.folderId = currentFolderId; });
               folders = folders.filter(item => item.id !== f.id);
@@ -1252,9 +1268,13 @@
       alert(`Đã chia ${parsedCards.length} từ thành ${chunks.length} học phần (.1, .2...)!`);
     });
 
-    // --- 8. LOGIC KIỂM TRA (GÕ TỪ & TRẮC NGHIỆM 4 ĐÁP ÁN) ---
+    // --- 8. LOGIC KIỂM TRA (GÕ TIẾNG VIỆT, GÕ TIẾNG ANH & TRẮC NGHIỆM) ---
     startTypingTestBtn.addEventListener("click", () => {
       startTestingFlow("TYPING");
+    });
+
+    startReverseTypingTestBtn.addEventListener("click", () => {
+      startTestingFlow("REVERSE_TYPING");
     });
 
     startMcqTestBtn.addEventListener("click", () => {
@@ -1267,6 +1287,7 @@
         return alert("Vui lòng thêm ít nhất 1 thẻ để bắt đầu kiểm tra!");
       }
       testMode = mode;
+      // Tự động xáo trộn vị trí xuất hiện của các từ
       const randomizedDeck = shuffleArray(curDeck.cards);
       initTest(randomizedDeck, curDeck.name);
     }
@@ -1279,7 +1300,7 @@
       needReviewCards = [];
       showScreen(testScreen);
 
-      if (testMode === "TYPING") {
+      if (testMode === "TYPING" || testMode === "REVERSE_TYPING") {
         typingArea.classList.remove("hidden");
         mcqArea.classList.add("hidden");
       } else {
@@ -1292,20 +1313,33 @@
 
     function renderTestQuestion() {
       const currentItem = testDeck[testIndex];
-      testPromptText.textContent = currentItem.term;
       testProgress.textContent = `Câu ${testIndex + 1} / ${testDeck.length}`;
       testScoreTracker.textContent = `Điểm: ${testScore}`;
 
       if (testMode === "TYPING") {
-        feedbackBox.classList.add("hidden");
-        submitAnswerBtn.classList.remove("hidden");
-        testAnswerInput.value = "";
-        testAnswerInput.disabled = false;
-        testAnswerInput.className = "test-input";
-        testAnswerInput.focus();
+        // Gõ Tiếng Việt: Đề bài là Tiếng Anh
+        testPromptText.textContent = currentItem.term;
+        testAnswerInput.placeholder = "Nhập nghĩa Tiếng Việt...";
+        setupTypingInput();
+      } else if (testMode === "REVERSE_TYPING") {
+        // Gõ Tiếng Anh: Đề bài là Tiếng Việt
+        testPromptText.textContent = currentItem.def;
+        testAnswerInput.placeholder = "Nhập từ Tiếng Anh tương ứng...";
+        setupTypingInput();
       } else {
+        // Trắc nghiệm
+        testPromptText.textContent = currentItem.term;
         renderMcqOptions(currentItem);
       }
+    }
+
+    function setupTypingInput() {
+      feedbackBox.classList.add("hidden");
+      submitAnswerBtn.classList.remove("hidden");
+      testAnswerInput.value = "";
+      testAnswerInput.disabled = false;
+      testAnswerInput.className = "test-input";
+      testAnswerInput.focus();
     }
 
     function renderMcqOptions(currentItem) {
@@ -1364,7 +1398,9 @@
     function handleCheckTypingAnswer() {
       const userAns = testAnswerInput.value.trim();
       const currentItem = testDeck[testIndex];
-      const correctAns = currentItem.def;
+      
+      // Xác định đáp án đúng tùy theo chiều kiểm tra
+      const correctAns = (testMode === "REVERSE_TYPING") ? currentItem.term : currentItem.def;
 
       if (!userAns) return alert("Vui lòng nhập câu trả lời của bạn!");
 
@@ -1384,7 +1420,6 @@
       }
     }
 
-    // Các hàm xử lý khi chọn Chấp nhận hoặc Cần học lại
     function handleAcceptRelative() {
       testScore++;
       nextTestQuestion();
@@ -1405,10 +1440,9 @@
     acceptCloseBtn.addEventListener("click", handleAcceptRelative);
     markRetryBtn.addEventListener("click", handleMarkNeedReview);
 
-    // Bắt sự kiện phím tắt Q và E toàn cục khi khung phản hồi đang hiện
+    // Lắng nghe phím tắt Q và E toàn cục
     window.addEventListener("keydown", (e) => {
-      // Chỉ hoạt động khi đang kiểm tra gõ từ và khung phản hồi đang hiển thị
-      if (testMode === "TYPING" && !feedbackBox.classList.contains("hidden")) {
+      if ((testMode === "TYPING" || testMode === "REVERSE_TYPING") && !feedbackBox.classList.contains("hidden")) {
         const key = e.key.toLowerCase();
         if (key === "q") {
           e.preventDefault();
