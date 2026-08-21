@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Quizlet Pro - Quản lý Thư mục & Học phần</title>
+  <title>Quizlet Pro - Quản lý Thư mục Đa cấp & Học phần</title>
   <style>
     :root {
       --primary: #4255ff;
@@ -114,6 +114,38 @@
       display: none !important;
     }
 
+    /* Thanh điều hướng Breadcrumb */
+    .breadcrumb {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-size: 0.95rem;
+      background: white;
+      padding: 10px 16px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+
+    .breadcrumb-item {
+      color: var(--primary);
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    .breadcrumb-item:hover {
+      text-decoration: underline;
+    }
+
+    .breadcrumb-separator {
+      color: var(--text-sub);
+    }
+
+    .breadcrumb-current {
+      color: var(--text);
+      font-weight: 600;
+    }
+
     /* Form & Input */
     .form-box {
       background: white;
@@ -130,7 +162,7 @@
       gap: 10px;
     }
 
-    input[type="text"], select {
+    input[type="text"], input[type="number"], select {
       flex: 1;
       padding: 10px 14px;
       border: 1px solid var(--border);
@@ -139,7 +171,7 @@
       outline: none;
     }
 
-    input[type="text"]:focus, select:focus, textarea:focus {
+    input[type="text"]:focus, input[type="number"]:focus, select:focus, textarea:focus {
       border-color: var(--primary);
     }
 
@@ -225,7 +257,7 @@
       color: var(--danger);
     }
 
-    /* Thẻ học phần & Ô tích đã học */
+    /* Thẻ học phần & Checkbox hoàn thành */
     .deck-card {
       background: var(--card-bg);
       padding: 18px;
@@ -258,7 +290,6 @@
       padding-right: 28px;
     }
 
-    /* Tùy chỉnh ô Checkbox hoàn thành */
     .deck-checkbox {
       appearance: none;
       -webkit-appearance: none;
@@ -405,6 +436,43 @@
       border: 1px solid var(--border);
     }
 
+    /* Khung chia nhỏ học phần */
+    .split-options-box {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      background: var(--bg);
+      padding: 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+
+    .split-toggle-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .split-toggle-label input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      cursor: pointer;
+    }
+
+    .split-limit-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .split-limit-row input {
+      max-width: 120px;
+    }
+
     /* Màn hình Kiểm tra */
     .test-box {
       background: white;
@@ -480,12 +548,15 @@
       <button class="btn btn-secondary hidden" id="topBackBtn">← Quay lại</button>
     </header>
 
-    <!-- ================= MÀN HÌNH 1: TRANG CHỦ (HOME) ================= -->
-    <div id="homeScreen" class="screen">
-      <!-- Tạo mới Thư mục & Học phần -->
+    <!-- Thanh đường dẫn Breadcrumb -->
+    <nav class="breadcrumb" id="breadcrumbNav"></nav>
+
+    <!-- ================= MÀN HÌNH CHÍNH (TRANG CHỦ / XEM THƯ MỤC) ================= -->
+    <div id="mainFolderScreen" class="screen">
+      <!-- Khung Tạo Thư Mục & Học Phần ở cấp hiện tại -->
       <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px;">
         <div class="form-box">
-          <h3>📁 Tạo Thư Mục</h3>
+          <h3 id="createFolderHeading">📁 Tạo Thư Mục Con</h3>
           <div class="input-group">
             <input type="text" id="newFolderName" placeholder="Tên thư mục...">
             <button class="btn" id="createFolderBtn">Tạo</button>
@@ -493,7 +564,7 @@
         </div>
 
         <div class="form-box">
-          <h3>📚 Tạo Học Phần</h3>
+          <h3 id="createDeckHeading">📚 Tạo Học Phần</h3>
           <div class="input-group">
             <input type="text" id="newDeckName" placeholder="Tên học phần...">
             <button class="btn" id="createDeckBtn">Tạo</button>
@@ -501,36 +572,23 @@
         </div>
       </div>
 
-      <!-- Danh sách Thư mục -->
+      <!-- Danh sách Thư mục con tại cấp hiện tại -->
       <section style="margin-bottom: 24px;">
-        <h3 style="margin-bottom: 12px;">📁 Thư mục của bạn</h3>
-        <div class="grid-container" id="folderGrid"></div>
+        <h3 style="margin-bottom: 12px;" id="folderSectionTitle">📁 Thư mục</h3>
+        <div class="grid-container" id="currentFolderGrid"></div>
       </section>
 
-      <!-- Học phần tự do (Chưa phân loại) -->
+      <!-- Danh sách Học phần tại cấp hiện tại -->
       <section>
-        <h3 style="margin-bottom: 12px;">📄 Học phần tự do (Chưa phân loại)</h3>
+        <h3 style="margin-bottom: 12px;" id="deckSectionTitle">📄 Học phần</h3>
         <p class="hint-text" style="margin-bottom: 12px;">
           (Tích chọn vào ô vuông để đánh dấu đã học xong học phần đó)
         </p>
-        <div class="grid-container" id="unorganizedDeckList"></div>
+        <div class="grid-container" id="currentDeckGrid"></div>
       </section>
     </div>
 
-    <!-- ================= MÀN HÌNH 2: BÊN TRONG THƯ MỤC ================= -->
-    <div id="folderViewScreen" class="screen hidden">
-      <div class="action-bar">
-        <div>
-          <span class="hint-text">Đang xem Thư mục</span>
-          <h2 id="viewFolderName">Tên Thư Mục</h2>
-        </div>
-        <button class="btn btn-secondary" id="backToHomeFromFolder">← Về trang chủ</button>
-      </div>
-      <br>
-      <div class="grid-container" id="folderInsideDeckList"></div>
-    </div>
-
-    <!-- ================= MÀN HÌNH 3: FLASHCARD & THÊM TỪ ================= -->
+    <!-- ================= MÀN HÌNH CHI TIẾT HỌC PHẦN (FLASHCARD) ================= -->
     <div id="deckDetailScreen" class="screen hidden">
       <div class="action-bar">
         <h2 id="currentDeckTitle">Tên học phần</h2>
@@ -560,18 +618,30 @@
         <button class="btn btn-danger" id="deleteCardBtn">Xóa thẻ</button>
       </div>
 
-      <!-- Thêm thẻ hàng loạt -->
+      <!-- Thêm thẻ hàng loạt & Tuỳ chọn Giới hạn từ -->
       <div class="form-box">
         <h3>Thêm danh sách từ mới</h3>
         <p class="hint-text">
           Nhập theo cấu trúc: <strong>Từ ngữ , Định nghĩa</strong> (Mỗi từ 1 dòng, xuống dòng để tạo từ tiếp theo)
         </p>
         <textarea id="bulkCardsInput" placeholder="Ví dụ:&#10;Hello , Xin chào&#10;Apple , Quả táo&#10;Book , Quyển sách"></textarea>
+
+        <div class="split-options-box">
+          <label class="split-toggle-label">
+            <input type="checkbox" id="splitDeckCheckbox">
+            Tách thành nhiều học phần theo giới hạn từ (.1, .2, .3...)
+          </label>
+          <div class="split-limit-row hidden" id="splitLimitRow">
+            <span style="font-size: 0.9rem;">Số từ tối đa mỗi phần:</span>
+            <input type="number" id="splitLimitInput" value="25" min="1" max="500">
+          </div>
+        </div>
+
         <button class="btn" id="addBulkCardBtn">Thêm danh sách từ</button>
       </div>
     </div>
 
-    <!-- ================= MÀN HÌNH 4: KIỂM TRA ================= -->
+    <!-- ================= MÀN HÌNH KIỂM TRA ================= -->
     <div id="testScreen" class="screen hidden">
       <div class="action-bar">
         <h2>Kiểm tra: <span id="testDeckTitle"></span></h2>
@@ -590,7 +660,6 @@
           <input type="text" class="test-input" id="testAnswerInput" placeholder="Nhập nghĩa tiếng Việt..." autocomplete="off">
         </div>
 
-        <!-- Khung phản hồi khi làm bài -->
         <div class="feedback-box hidden" id="feedbackBox">
           <div class="feedback-title">Chưa hoàn toàn chính xác!</div>
           <div><strong>Đáp án gốc:</strong> <span id="correctAnswerText"></span></div>
@@ -606,7 +675,7 @@
       </div>
     </div>
 
-    <!-- ================= MÀN HÌNH 5: KẾT QUẢ KIỂM TRA ================= -->
+    <!-- ================= MÀN HÌNH KẾT QUẢ KIỂM TRA ================= -->
     <div id="testResultScreen" class="screen hidden">
       <div class="test-box" style="text-align: center;">
         <h2>Kết Quả Kiểm Tra</h2>
@@ -621,42 +690,42 @@
   </div>
 
   <script>
-    // --- 1. DỮ LIỆU BAN ĐẦU (KÈM TRẠNG THÁI COMPLETED) ---
+    // --- 1. DỮ LIỆU BAN ĐẦU (HỖ TRỢ THƯ MỤC LỒNG NHAU QUA parentId) ---
     const defaultFolders = [
-      { id: "folder_1", name: "Công nghệ thông tin" },
-      { id: "folder_2", name: "Ngoại ngữ" }
+      { id: "folder_1", parentId: null, name: "Ngoại ngữ" },
+      { id: "folder_1_1", parentId: "folder_1", name: "Tiếng Anh Giao Tiếp" },
+      { id: "folder_2", parentId: null, name: "Lập trình Web" }
     ];
 
     const defaultDecks = [
       {
         id: "deck_1",
-        folderId: "folder_1",
-        name: "Lập trình Web Cơ bản",
-        completed: false, // Trạng thái đã học hay chưa
+        folderId: "folder_1_1",
+        name: "Từ vựng Giao tiếp Cơ bản",
+        completed: false,
         cards: [
-          { term: "HTML", def: "Ngôn ngữ đánh dấu tạo cấu trúc trang web" },
-          { term: "CSS", def: "Ngôn ngữ quy định cách hiển thị và phong cách" },
-          { term: "JavaScript", def: "Ngôn ngữ lập trình tạo tính tương tác" }
+          { term: "Hello", def: "Xin chào" },
+          { term: "Goodbye", def: "Tạm biệt" },
+          { term: "Thank you", def: "Cảm ơn" }
         ]
       },
       {
         id: "deck_2",
         folderId: "folder_2",
-        name: "Từ vựng tiếng Anh - Giao tiếp",
+        name: "HTML & CSS Cơ bản",
         completed: true,
         cards: [
-          { term: "Deadline", def: "Hạn chót" },
-          { term: "Colleague", def: "Đồng nghiệp" },
-          { term: "Presentation", def: "Bài thuyết trình" }
+          { term: "HTML", def: "Ngôn ngữ đánh dấu cấu trúc web" },
+          { term: "CSS", def: "Ngôn ngữ quy định cách hiển thị" }
         ]
       },
       {
         id: "deck_3",
         folderId: null,
-        name: "Kiến thức chung",
+        name: "Kiến thức chung (Trang chủ)",
         completed: false,
         cards: [
-          { term: "CPU", def: "Bộ xử lý trung tâm của máy tính" }
+          { term: "RAM", def: "Bộ nhớ truy xuất ngẫu nhiên" }
         ]
       }
     ];
@@ -665,7 +734,8 @@
     let folders = JSON.parse(localStorage.getItem("quizlet_folders")) || defaultFolders;
     let decks = JSON.parse(localStorage.getItem("quizlet_decks")) || defaultDecks;
     
-    let currentViewingFolderId = null;
+    // Thư mục hiện tại đang mở (null = Trang chủ)
+    let currentFolderId = null; 
     let currentDeckId = null;
     let currentCardIndex = 0;
 
@@ -675,23 +745,23 @@
     let needReviewCards = [];
 
     // --- 3. DOM ELEMENTS ---
-    const homeScreen = document.getElementById("homeScreen");
-    const folderViewScreen = document.getElementById("folderViewScreen");
+    const breadcrumbNav = document.getElementById("breadcrumbNav");
+    const mainFolderScreen = document.getElementById("mainFolderScreen");
     const deckDetailScreen = document.getElementById("deckDetailScreen");
     const testScreen = document.getElementById("testScreen");
     const testResultScreen = document.getElementById("testResultScreen");
     const topBackBtn = document.getElementById("topBackBtn");
 
-    const folderGrid = document.getElementById("folderGrid");
-    const unorganizedDeckList = document.getElementById("unorganizedDeckList");
+    const createFolderHeading = document.getElementById("createFolderHeading");
+    const createDeckHeading = document.getElementById("createDeckHeading");
     const newFolderName = document.getElementById("newFolderName");
     const createFolderBtn = document.getElementById("createFolderBtn");
     const newDeckName = document.getElementById("newDeckName");
     const createDeckBtn = document.getElementById("createDeckBtn");
-
-    const viewFolderName = document.getElementById("viewFolderName");
-    const folderInsideDeckList = document.getElementById("folderInsideDeckList");
-    const backToHomeFromFolder = document.getElementById("backToHomeFromFolder");
+    const currentFolderGrid = document.getElementById("currentFolderGrid");
+    const currentDeckGrid = document.getElementById("currentDeckGrid");
+    const folderSectionTitle = document.getElementById("folderSectionTitle");
+    const deckSectionTitle = document.getElementById("deckSectionTitle");
 
     const currentDeckTitle = document.getElementById("currentDeckTitle");
     const scene = document.getElementById("flashcardScene");
@@ -705,6 +775,9 @@
     const deleteCardBtn = document.getElementById("deleteCardBtn");
     const bulkCardsInput = document.getElementById("bulkCardsInput");
     const addBulkCardBtn = document.getElementById("addBulkCardBtn");
+    const splitDeckCheckbox = document.getElementById("splitDeckCheckbox");
+    const splitLimitRow = document.getElementById("splitLimitRow");
+    const splitLimitInput = document.getElementById("splitLimitInput");
     const startTestBtn = document.getElementById("startTestBtn");
 
     const testDeckTitle = document.getElementById("testDeckTitle");
@@ -724,17 +797,17 @@
     const retryFailedBtn = document.getElementById("retryFailedBtn");
     const finishTestBtn = document.getElementById("finishTestBtn");
 
-    // --- 4. HÀM LƯU DỮ LIỆU & ĐIỀU HƯỚNG ---
+    // --- 4. HÀM QUẢN LÝ DỮ LIỆU & ĐIỀU HƯỚNG ---
     function saveData() {
       localStorage.setItem("quizlet_folders", JSON.stringify(folders));
       localStorage.setItem("quizlet_decks", JSON.stringify(decks));
     }
 
     function showScreen(screen) {
-      [homeScreen, folderViewScreen, deckDetailScreen, testScreen, testResultScreen].forEach(s => s.classList.add("hidden"));
+      [mainFolderScreen, deckDetailScreen, testScreen, testResultScreen].forEach(s => s.classList.add("hidden"));
       screen.classList.remove("hidden");
 
-      if (screen === homeScreen) {
+      if (screen === mainFolderScreen && currentFolderId === null) {
         topBackBtn.classList.add("hidden");
       } else {
         topBackBtn.classList.remove("hidden");
@@ -745,28 +818,88 @@
       if (!testScreen.classList.contains("hidden")) {
         if (confirm("Thoát khỏi bài kiểm tra hiện tại?")) openDeck(currentDeckId);
       } else if (!deckDetailScreen.classList.contains("hidden")) {
-        if (currentViewingFolderId) {
-          openFolderView(currentViewingFolderId);
-        } else {
-          renderHomeScreen();
-          showScreen(homeScreen);
-        }
-      } else {
-        currentViewingFolderId = null;
-        renderHomeScreen();
-        showScreen(homeScreen);
+        renderCurrentFolderView();
+        showScreen(mainFolderScreen);
+      } else if (currentFolderId !== null) {
+        const cur = folders.find(f => f.id === currentFolderId);
+        currentFolderId = cur ? cur.parentId : null;
+        renderCurrentFolderView();
+        showScreen(mainFolderScreen);
       }
     });
 
-    // --- 5. RENDER TRANG CHỦ & TẠO THẺ HỌC PHẦN (CÓ CHECKBOX HOÀN THÀNH) ---
-    function renderHomeScreen() {
-      // Render danh sách thư mục
-      folderGrid.innerHTML = "";
-      if (folders.length === 0) {
-        folderGrid.innerHTML = `<p class="hint-text">Chưa có thư mục nào.</p>`;
+    // --- 5. RENDER THANH ĐƯỜNG DẪN (BREADCRUMB) ---
+    function renderBreadcrumb() {
+      breadcrumbNav.innerHTML = "";
+
+      const homeCrumb = document.createElement("span");
+      homeCrumb.className = "breadcrumb-item";
+      homeCrumb.textContent = "🏠 Trang chủ";
+      homeCrumb.addEventListener("click", () => {
+        currentFolderId = null;
+        renderCurrentFolderView();
+      });
+      breadcrumbNav.appendChild(homeCrumb);
+
+      if (currentFolderId === null) return;
+
+      // Xây dựng chuỗi phân cấp thư mục từ dưới lên
+      const trail = [];
+      let tempId = currentFolderId;
+      while (tempId) {
+        const f = folders.find(item => item.id === tempId);
+        if (f) {
+          trail.unshift(f);
+          tempId = f.parentId;
+        } else {
+          break;
+        }
+      }
+
+      trail.forEach((folder, idx) => {
+        const separator = document.createElement("span");
+        separator.className = "breadcrumb-separator";
+        separator.textContent = ">";
+        breadcrumbNav.appendChild(separator);
+
+        if (idx === trail.length - 1) {
+          const cur = document.createElement("span");
+          cur.className = "breadcrumb-current";
+          cur.textContent = `📁 ${folder.name}`;
+          breadcrumbNav.appendChild(cur);
+        } else {
+          const item = document.createElement("span");
+          item.className = "breadcrumb-item";
+          item.textContent = `📁 ${folder.name}`;
+          item.addEventListener("click", () => {
+            currentFolderId = folder.id;
+            renderCurrentFolderView();
+          });
+          breadcrumbNav.appendChild(item);
+        }
+      });
+    }
+
+    // --- 6. RENDER GIAO DIỆN THƯ MỤC HIỆN TẠI (CHỨA THƯ MỤC CON & HỌC PHẦN) ---
+    function renderCurrentFolderView() {
+      renderBreadcrumb();
+
+      const isRoot = currentFolderId === null;
+      createFolderHeading.textContent = isRoot ? "📁 Tạo Thư Mục" : "📁 Tạo Thư Mục Con";
+      folderSectionTitle.textContent = isRoot ? "📁 Thư mục chính" : "📁 Thư mục con";
+      deckSectionTitle.textContent = isRoot ? "📄 Học phần tự do (Chưa phân loại)" : "📄 Học phần trong thư mục này";
+
+      // 6.1 Render Thư mục con tại cấp này
+      currentFolderGrid.innerHTML = "";
+      const subFolders = folders.filter(f => f.parentId === currentFolderId);
+
+      if (subFolders.length === 0) {
+        currentFolderGrid.innerHTML = `<p class="hint-text">Chưa có thư mục con nào tại đây.</p>`;
       } else {
-        folders.forEach(f => {
-          const count = decks.filter(d => d.folderId === f.id).length;
+        subFolders.forEach(f => {
+          const countDecks = decks.filter(d => d.folderId === f.id).length;
+          const countSub = folders.filter(sub => sub.parentId === f.id).length;
+          
           const cardDiv = document.createElement("div");
           cardDiv.className = "folder-card";
           cardDiv.innerHTML = `
@@ -774,49 +907,68 @@
             <div class="folder-icon">📁</div>
             <div class="folder-info">
               <h3>${f.name}</h3>
-              <p>${count} học phần bên trong</p>
+              <p>${countSub} thư mục con • ${countDecks} học phần</p>
             </div>
           `;
 
+          // Xóa thư mục (chuyển các mục con lên thư mục cha)
           cardDiv.querySelector(".delete-btn").addEventListener("click", (e) => {
             e.stopPropagation();
-            if (confirm(`Bạn có chắc muốn xóa thư mục "${f.name}"?`)) {
+            if (confirm(`Bạn có chắc muốn xóa thư mục "${f.name}"? Các thư mục con và học phần bên trong sẽ được đưa ra cấp ngoài.`)) {
+              // Cập nhật thư mục con bên trong lên cấp cha
+              folders.forEach(sub => {
+                if (sub.parentId === f.id) sub.parentId = currentFolderId;
+              });
+              // Cập nhật học phần bên trong lên cấp cha
               decks.forEach(d => {
-                if (d.folderId === f.id) d.folderId = null;
+                if (d.folderId === f.id) d.folderId = currentFolderId;
               });
               folders = folders.filter(item => item.id !== f.id);
               saveData();
-              renderHomeScreen();
+              renderCurrentFolderView();
             }
           });
 
-          cardDiv.addEventListener("click", () => openFolderView(f.id));
-          folderGrid.appendChild(cardDiv);
+          // Nhấn vào để mở thư mục con
+          cardDiv.addEventListener("click", () => {
+            currentFolderId = f.id;
+            renderCurrentFolderView();
+          });
+          currentFolderGrid.appendChild(cardDiv);
         });
       }
 
-      // Render học phần tự do (Chưa phân loại)
-      unorganizedDeckList.innerHTML = "";
-      const unorganizedDecks = decks.filter(d => !d.folderId);
+      // 6.2 Render Học phần tại cấp này
+      currentDeckGrid.innerHTML = "";
+      const currentDecks = decks.filter(d => d.folderId === currentFolderId);
 
-      if (unorganizedDecks.length === 0) {
-        unorganizedDeckList.innerHTML = `<p class="hint-text">Trang đầu đang trống. Tất cả học phần đã nằm trong Thư mục!</p>`;
+      if (currentDecks.length === 0) {
+        currentDeckGrid.innerHTML = `<p class="hint-text">Không có học phần nào ở cấp này.</p>`;
       } else {
-        unorganizedDecks.forEach(d => {
-          unorganizedDeckList.appendChild(createDeckCardElement(d, false));
+        currentDecks.forEach(d => {
+          currentDeckGrid.appendChild(createDeckCardElement(d));
         });
       }
     }
 
-    // Hàm tạo khối giao diện Thẻ Học phần
-    function createDeckCardElement(deckItem, isInsideFolder) {
+    // Hàm tạo danh sách tùy chọn cây thư mục (Dropdown Options)
+    function buildFolderOptionsTree(parentId = null, prefix = "") {
+      let optionsHtml = "";
+      const currentLevelFolders = folders.filter(f => f.parentId === parentId);
+      currentLevelFolders.forEach(f => {
+        optionsHtml += `<option value="${f.id}">${prefix}📁 ${f.name}</option>`;
+        optionsHtml += buildFolderOptionsTree(f.id, prefix + "ㅤ└── ");
+      });
+      return optionsHtml;
+    }
+
+    // Hàm tạo thẻ giao diện học phần
+    function createDeckCardElement(deckItem) {
       const div = document.createElement("div");
       div.className = `deck-card ${deckItem.completed ? 'completed-deck' : ''}`;
 
-      let folderOptions = `<option value="" ${!deckItem.folderId ? "selected" : ""}>-- Ra ngoài Trang chủ (Chưa phân loại) --</option>`;
-      folders.forEach(f => {
-        folderOptions += `<option value="${f.id}" ${deckItem.folderId === f.id ? "selected" : ""}>📁 ${f.name}</option>`;
-      });
+      let treeOptions = `<option value="" ${!deckItem.folderId ? "selected" : ""}>🏠 Trang chủ (Chưa phân loại)</option>`;
+      treeOptions += buildFolderOptionsTree(null, "");
 
       div.innerHTML = `
         <div>
@@ -830,12 +982,16 @@
         <div class="deck-move-box" title="Di chuyển học phần này vào thư mục khác">
           <label>Chuyển tới:</label>
           <select class="move-select">
-            ${folderOptions}
+            ${treeOptions}
           </select>
         </div>
       `;
 
-      // 1. Xử lý ô Checkbox đánh dấu hoàn thành
+      // Set đúng option đã chọn
+      const selectElem = div.querySelector(".move-select");
+      selectElem.value = deckItem.folderId || "";
+
+      // 1. Checkbox đánh dấu hoàn thành
       const checkbox = div.querySelector(".deck-checkbox");
       checkbox.addEventListener("click", (e) => e.stopPropagation());
       checkbox.addEventListener("change", (e) => {
@@ -848,103 +1004,62 @@
         }
       });
 
-      // 2. Xử lý nút xóa học phần
+      // 2. Xóa học phần
       div.querySelector(".delete-btn").addEventListener("click", (e) => {
         e.stopPropagation();
         if (confirm(`Bạn có chắc muốn xóa học phần "${deckItem.name}"?`)) {
           decks = decks.filter(item => item.id !== deckItem.id);
           saveData();
-          if (isInsideFolder) {
-            renderInsideFolder();
-          } else {
-            renderHomeScreen();
-          }
+          renderCurrentFolderView();
         }
       });
 
-      // 3. Xử lý di chuyển học phần
-      const selectElem = div.querySelector(".move-select");
+      // 3. Di chuyển học phần
       selectElem.addEventListener("click", (e) => e.stopPropagation());
       selectElem.addEventListener("change", (e) => {
         deckItem.folderId = e.target.value || null;
         saveData();
-        if (isInsideFolder) {
-          renderInsideFolder();
-        } else {
-          renderHomeScreen();
-        }
+        renderCurrentFolderView();
       });
 
-      // 4. Mở xem chi tiết học phần
+      // 4. Mở xem chi tiết Flashcard
       div.addEventListener("click", () => openDeck(deckItem.id));
       return div;
     }
 
+    // Sự kiện Tạo Thư mục mới tại cấp hiện tại
     createFolderBtn.addEventListener("click", () => {
       const name = newFolderName.value.trim();
       if (!name) return alert("Vui lòng nhập tên thư mục!");
 
       folders.push({
         id: "folder_" + Date.now(),
+        parentId: currentFolderId, // Gán trực tiếp vào thư mục đang mở
         name: name
       });
       saveData();
       newFolderName.value = "";
-      renderHomeScreen();
+      renderCurrentFolderView();
     });
 
+    // Sự kiện Tạo Học phần mới tại cấp hiện tại
     createDeckBtn.addEventListener("click", () => {
       const name = newDeckName.value.trim();
       if (!name) return alert("Vui lòng nhập tên học phần!");
 
       decks.push({
         id: "deck_" + Date.now(),
-        folderId: null,
+        folderId: currentFolderId, // Gán trực tiếp vào thư mục đang mở
         name: name,
-        completed: false, // Mặc định là chưa hoàn thành
+        completed: false,
         cards: []
       });
       saveData();
       newDeckName.value = "";
-      renderHomeScreen();
+      renderCurrentFolderView();
     });
 
-    // --- 6. MÀN HÌNH BÊN TRONG THƯ MỤC ---
-    function openFolderView(folderId) {
-      currentViewingFolderId = folderId;
-      renderInsideFolder();
-      showScreen(folderViewScreen);
-    }
-
-    function renderInsideFolder() {
-      const curFolder = folders.find(f => f.id === currentViewingFolderId);
-      if (!curFolder) {
-        renderHomeScreen();
-        showScreen(homeScreen);
-        return;
-      }
-
-      viewFolderName.textContent = curFolder.name;
-      folderInsideDeckList.innerHTML = "";
-
-      const insideDecks = decks.filter(d => d.folderId === curFolder.id);
-      if (insideDecks.length === 0) {
-        folderInsideDeckList.innerHTML = `<p class="hint-text">Thư mục này hiện chưa có học phần nào.</p>`;
-        return;
-      }
-
-      insideDecks.forEach(d => {
-        folderInsideDeckList.appendChild(createDeckCardElement(d, true));
-      });
-    }
-
-    backToHomeFromFolder.addEventListener("click", () => {
-      currentViewingFolderId = null;
-      renderHomeScreen();
-      showScreen(homeScreen);
-    });
-
-    // --- 7. FLASHCARD & NHẬP TỪ HÀNG LOẠT ---
+    // --- 7. FLASHCARD & TÁCH HỌC PHẦN THEO GIỚI HẠN TỪ ---
     function openDeck(id) {
       currentDeckId = id;
       currentCardIndex = 0;
@@ -1011,12 +1126,20 @@
       renderCard();
     });
 
+    splitDeckCheckbox.addEventListener("change", (e) => {
+      if (e.target.checked) {
+        splitLimitRow.classList.remove("hidden");
+      } else {
+        splitLimitRow.classList.add("hidden");
+      }
+    });
+
     addBulkCardBtn.addEventListener("click", () => {
       const rawText = bulkCardsInput.value.trim();
       if (!rawText) return alert("Vui lòng nhập nội dung theo cấu trúc: Thuật ngữ , Định nghĩa");
 
       const lines = rawText.split("\n");
-      const newCards = [];
+      const parsedCards = [];
 
       lines.forEach((line) => {
         const trimmedLine = line.trim();
@@ -1026,22 +1149,57 @@
         if (commaIndex !== -1) {
           const term = trimmedLine.slice(0, commaIndex).trim();
           const def = trimmedLine.slice(commaIndex + 1).trim();
-          if (term && def) newCards.push({ term, def });
+          if (term && def) parsedCards.push({ term, def });
         }
       });
 
-      if (newCards.length === 0) {
+      if (parsedCards.length === 0) {
         return alert("Không có dòng nào đúng cú pháp 'Thuật ngữ , Định nghĩa'. Vui lòng kiểm tra lại!");
       }
 
       const curDeck = decks.find(d => d.id === currentDeckId);
-      curDeck.cards.push(...newCards);
-      saveData();
+      const isSplitMode = splitDeckCheckbox.checked;
+      const limit = parseInt(splitLimitInput.value, 10);
 
+      if (!isSplitMode || isNaN(limit) || limit <= 0) {
+        curDeck.cards.push(...parsedCards);
+        saveData();
+        bulkCardsInput.value = "";
+        currentCardIndex = curDeck.cards.length - parsedCards.length;
+        renderCard();
+        alert(`Đã thêm thành công ${parsedCards.length} thẻ vào học phần!`);
+        return;
+      }
+
+      const chunks = [];
+      for (let i = 0; i < parsedCards.length; i += limit) {
+        chunks.push(parsedCards.slice(i, i + limit));
+      }
+
+      const baseName = curDeck.name.replace(/\.\d+$/, "");
+      curDeck.name = `${baseName}.1`;
+      curDeck.cards = chunks[0];
+
+      const newDecksCreated = [];
+      for (let index = 1; index < chunks.length; index++) {
+        const newDeckObj = {
+          id: "deck_" + Date.now() + "_" + index,
+          folderId: curDeck.folderId,
+          name: `${baseName}.${index + 1}`,
+          completed: false,
+          cards: chunks[index]
+        };
+        decks.push(newDeckObj);
+        newDecksCreated.push(newDeckObj.name);
+      }
+
+      saveData();
+      currentDeckTitle.textContent = curDeck.name;
       bulkCardsInput.value = "";
-      currentCardIndex = curDeck.cards.length - newCards.length;
+      currentCardIndex = 0;
       renderCard();
-      alert(`Đã thêm thành công ${newCards.length} thẻ vào học phần!`);
+
+      alert(`Đã chia ${parsedCards.length} từ thành ${chunks.length} học phần: ${curDeck.name} ${newDecksCreated.length > 0 ? ', ' + newDecksCreated.join(', ') : ''}.`);
     });
 
     // --- 8. KIỂM TRA (TEST MODE) ---
@@ -1159,7 +1317,8 @@
     });
 
     // --- 9. KHỞI CHẠY LẦN ĐẦU ---
-    renderHomeScreen();
+    renderCurrentFolderView();
+    showScreen(mainFolderScreen);
   </script>
 </body>
 </html>
