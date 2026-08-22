@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Quizlet Pro - Học phần & Ghi nhớ thông minh</title>
+  <title>Quizlet Pro - Học phần, Ghi nhớ & Ghép thẻ Match</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -31,6 +31,8 @@
       --warning-light: #fffbeb;
       --info: #06b6d4;
       --info-light: #ecfeff;
+      --match-color: #ec4899;
+      --match-light: #fdf2f8;
       --radius-sm: 8px;
       --radius-md: 14px;
       --radius-lg: 20px;
@@ -269,6 +271,15 @@
     .btn-info {
       background-color: var(--info);
       color: white;
+    }
+
+    .btn-match {
+      background-color: var(--match-color);
+      color: white;
+    }
+
+    .btn-match:hover {
+      background-color: #db2777;
     }
 
     .hidden {
@@ -921,6 +932,64 @@
       flex-direction: column;
       gap: 16px;
     }
+
+    /* Match Game Layout */
+    .match-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: 14px;
+    }
+
+    .match-card {
+      background: white;
+      border: 2px solid var(--border);
+      border-radius: var(--radius-md);
+      min-height: 100px;
+      padding: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      font-weight: 600;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+      user-select: none;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .match-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--match-color);
+      box-shadow: var(--shadow-md);
+    }
+
+    .match-card.selected {
+      border-color: var(--match-color);
+      background-color: var(--match-light);
+      color: var(--match-color);
+      transform: scale(1.03);
+    }
+
+    .match-card.matched {
+      visibility: hidden;
+      opacity: 0;
+      transform: scale(0.8);
+      pointer-events: none;
+    }
+
+    .match-card.wrong {
+      border-color: var(--danger) !important;
+      background-color: var(--danger-light) !important;
+      color: var(--danger) !important;
+      animation: shake 0.4s ease;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-6px); }
+      75% { transform: translateX(6px); }
+    }
   </style>
 </head>
 <body>
@@ -1016,9 +1085,10 @@
         <div class="action-bar">
           <h2 id="currentDeckTitle" style="font-size: 1.4rem; font-weight: 800;">Tên học phần</h2>
           <div class="test-mode-buttons">
+            <button class="btn btn-match" id="startMatchBtn">🧩 Ghép thẻ (Match)</button>
             <button class="btn btn-warning" id="startTypingTestBtn">✍️ Gõ Tiếng Việt</button>
-            <button class="btn btn-info" id="startReverseTypingTestBtn">📖 Kiểm tra từ vựng (Gõ Tiếng Anh)</button>
-            <button class="btn btn-primary" id="startMcqTestBtn">🎯 Trắc nghiệm 4 lựa chọn</button>
+            <button class="btn btn-info" id="startReverseTypingTestBtn">📖 Gõ Tiếng Anh</button>
+            <button class="btn btn-primary" id="startMcqTestBtn">🎯 Trắc nghiệm</button>
           </div>
         </div>
 
@@ -1074,7 +1144,7 @@
         </div>
       </div>
 
-      <!-- ================= MÀN HÌNH 4: KIỂM TRA ================= -->
+      <!-- ================= MÀN HÌNH 4: KIỂM TRA THƯỜNG ================= -->
       <div id="testScreen" class="screen hidden">
         <div class="action-bar">
           <h2 style="font-size: 1.3rem; font-weight: 800;">Kiểm tra: <span id="testDeckTitle" style="color: var(--primary);"></span></h2>
@@ -1121,11 +1191,31 @@
         </div>
       </div>
 
-      <!-- ================= MÀN HÌNH 5: KẾT QUẢ ================= -->
+      <!-- ================= MÀN HÌNH 5: MATCH GAME NHIỀU ĐỢT ================= -->
+      <div id="matchScreen" class="screen hidden">
+        <div class="action-bar">
+          <h2 style="font-size: 1.3rem; font-weight: 800;">🧩 Ghép thẻ: <span id="matchDeckTitle" style="color: var(--match-color);"></span></h2>
+          <div style="display: flex; align-items: center; gap: 14px;">
+            <!-- Hiển thị Đợt hiện tại -->
+            <span style="font-size: 1rem; font-weight: 700; color: var(--text-sub);" id="matchRoundTracker">Đợt 1/1</span>
+            <span style="font-size: 1.15rem; font-weight: 800; color: var(--match-color);" id="matchTimer">⏱️ 0.0s</span>
+            <button class="btn btn-secondary" id="exitMatchBtn">Thoát</button>
+          </div>
+        </div>
+
+        <div class="test-box">
+          <p class="hint-text" style="font-size: 0.95rem; text-align: center;">
+            Ghép đúng toàn bộ thẻ trong đợt này để chuyển sang đợt tiếp theo cho đến khi hết học phần!
+          </p>
+          <div class="match-grid" id="matchGrid"></div>
+        </div>
+      </div>
+
+      <!-- ================= MÀN HÌNH 6: KẾT QUẢ ================= -->
       <div id="testResultScreen" class="screen hidden">
         <div class="test-box" style="text-align: center; padding: 48px 24px;">
-          <h2 style="font-size: 1.8rem; font-weight: 800;">Kết Quả Kiểm Tra</h2>
-          <p style="font-size: 1.5rem; margin: 20px 0;">Điểm số của bạn: <strong id="finalScore" style="color: var(--primary); font-size: 2rem;">0/0</strong></p>
+          <h2 style="font-size: 1.8rem; font-weight: 800;" id="resultMainHeading">Kết Quả Hoàn Thành</h2>
+          <p style="font-size: 1.5rem; margin: 20px 0;" id="resultScoreText">Điểm số: <strong id="finalScore" style="color: var(--primary); font-size: 2rem;">0/0</strong></p>
           <p id="resultSummary" style="color: var(--text-sub); font-size: 1.05rem; margin-bottom: 28px;"></p>
           <div style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;">
             <button class="btn btn-warning hidden" id="retryFailedBtn">🔄 Học lại các từ chưa thuộc</button>
@@ -1162,10 +1252,16 @@
         folderId: "folder_1",
         name: "LS.2",
         completed: false,
-        lastStudiedAt: now - (10 * 60 * 1000), // Đã học 10 phút trước
+        lastStudiedAt: now - (10 * 60 * 1000),
         cards: [
           { term: "Ambition", def: "Khát vọng, hoài bão" },
-          { term: "Dedication", def: "Sự cống hiến, tận tụy" }
+          { term: "Dedication", def: "Sự cống hiến, tận tụy" },
+          { term: "Perspective", def: "Góc nhìn, quan điểm" },
+          { term: "Innovation", def: "Sự đổi mới, sáng tạo" },
+          { term: "Leadership", def: "Khả năng lãnh đạo" },
+          { term: "Efficiency", def: "Hiệu quả, năng suất" },
+          { term: "Collaborate", def: "Hợp tác làm việc" },
+          { term: "Strategy", def: "Chiến lược cụ thể" }
         ]
       },
       {
@@ -1177,16 +1273,6 @@
         cards: [
           { term: "Innovation", def: "Sự đổi mới, sáng tạo" },
           { term: "Leadership", def: "Khả năng lãnh đạo" }
-        ]
-      },
-      {
-        id: "deck_3",
-        folderId: "folder_2",
-        name: "Grammar Unit 1",
-        completed: true,
-        lastStudiedAt: now - (2 * oneDay),
-        cards: [
-          { term: "Present Perfect", def: "Thì hiện tại hoàn thành" }
         ]
       }
     ];
@@ -1205,6 +1291,17 @@
     let testScore = 0;
     let needReviewCards = [];
 
+    // Trạng thái cho Match Game nhiều đợt
+    let allMatchCards = [];
+    let matchBatches = [];
+    let currentMatchRound = 0;
+    let firstSelectedCard = null;
+    let secondSelectedCard = null;
+    let matchedPairsInRound = 0;
+    let totalPairsInCurrentRound = 0;
+    let matchStartTime = null;
+    let matchTimerInterval = null;
+
     // --- 4. DOM ELEMENTS ---
     const sidebar = document.getElementById("sidebar");
     const sidebarToggleBtn = document.getElementById("sidebarToggleBtn");
@@ -1217,6 +1314,7 @@
     const insideFolderScreen = document.getElementById("insideFolderScreen");
     const deckDetailScreen = document.getElementById("deckDetailScreen");
     const testScreen = document.getElementById("testScreen");
+    const matchScreen = document.getElementById("matchScreen");
     const testResultScreen = document.getElementById("testResultScreen");
 
     const recentDeckGrid = document.getElementById("recentDeckGrid");
@@ -1249,6 +1347,7 @@
     const splitLimitRow = document.getElementById("splitLimitRow");
     const splitLimitInput = document.getElementById("splitLimitInput");
 
+    const startMatchBtn = document.getElementById("startMatchBtn");
     const startTypingTestBtn = document.getElementById("startTypingTestBtn");
     const startReverseTypingTestBtn = document.getElementById("startReverseTypingTestBtn");
     const startMcqTestBtn = document.getElementById("startMcqTestBtn");
@@ -1271,8 +1370,17 @@
     const exitTestBtn = document.getElementById("exitTestBtn");
     const finalScore = document.getElementById("finalScore");
     const resultSummary = document.getElementById("resultSummary");
+    const resultMainHeading = document.getElementById("resultMainHeading");
+    const resultScoreText = document.getElementById("resultScoreText");
     const retryFailedBtn = document.getElementById("retryFailedBtn");
     const finishTestBtn = document.getElementById("finishTestBtn");
+
+    // Match Elements
+    const matchDeckTitle = document.getElementById("matchDeckTitle");
+    const matchRoundTracker = document.getElementById("matchRoundTracker");
+    const matchTimer = document.getElementById("matchTimer");
+    const matchGrid = document.getElementById("matchGrid");
+    const exitMatchBtn = document.getElementById("exitMatchBtn");
 
     // --- 5. HÀM QUẢN LÝ DỮ LIỆU ---
     function saveData() {
@@ -1291,7 +1399,7 @@
     }
 
     function showScreen(screen) {
-      [homeScreenHub, insideFolderScreen, deckDetailScreen, testScreen, testResultScreen].forEach(s => s.classList.add("hidden"));
+      [homeScreenHub, insideFolderScreen, deckDetailScreen, testScreen, matchScreen, testResultScreen].forEach(s => s.classList.add("hidden"));
       screen.classList.remove("hidden");
     }
 
@@ -1404,7 +1512,7 @@
       renderBreadcrumb();
       renderSidebarFolders();
 
-      // 1. RECENT: Truyền cờ isRecentContext = true
+      // 1. RECENT
       recentDeckGrid.innerHTML = "";
       const studiedDecks = decks.filter(d => d.lastStudiedAt).sort((a, b) => b.lastStudiedAt - a.lastStudiedAt);
 
@@ -1509,7 +1617,7 @@
         });
       }
 
-      // Render Học phần: Truyền cờ isRecentContext = false
+      // Render Học phần
       currentDeckGrid.innerHTML = "";
       const currentDecks = decks.filter(d => d.folderId === currentFolderId);
 
@@ -1532,7 +1640,6 @@
       return optionsHtml;
     }
 
-    // Tạo thẻ học phần kèm logic phân biệt nút xóa ở Recent vs Thư mục
     function createDeckCardElement(deckItem, isRecentContext = false) {
       const div = document.createElement("div");
       div.className = `deck-card ${deckItem.completed ? 'completed-deck' : ''}`;
@@ -1574,17 +1681,13 @@
         if (currentFolderId === null) renderHomeScreenHub();
       });
 
-      // Xử lý nút xóa dấu x
       div.querySelector(".delete-btn").addEventListener("click", (e) => {
         e.stopPropagation();
-
         if (isRecentContext) {
-          // Chỉ xóa khỏi danh sách Recent (xóa mốc thời gian học)
           deckItem.lastStudiedAt = null;
           saveData();
           renderHomeScreenHub();
         } else {
-          // Xóa hoàn toàn học phần trong Thư mục
           if (confirm(`Bạn có chắc muốn xóa học phần "${deckItem.name}"?`)) {
             decks = decks.filter(item => item.id !== deckItem.id);
             saveData();
@@ -1782,7 +1885,152 @@
       alert(`Đã chia ${parsedCards.length} từ thành ${chunks.length} học phần (.1, .2...)!`);
     });
 
-    // --- 11. LOGIC KIỂM TRA ---
+    // --- 11. LOGIC MATCH GAME NHIỀU ĐỢT (MULTI-ROUND MATCH GAME) ---
+    startMatchBtn.addEventListener("click", () => {
+      const curDeck = decks.find(d => d.id === currentDeckId);
+      if (!curDeck || curDeck.cards.length < 2) {
+        return alert("Học phần cần có ít nhất 2 thẻ để chơi ghép thẻ Match!");
+      }
+
+      curDeck.lastStudiedAt = Date.now();
+      saveData();
+
+      matchDeckTitle.textContent = curDeck.name;
+      initMultiRoundMatch(curDeck.cards);
+    });
+
+    function initMultiRoundMatch(deckCards) {
+      clearInterval(matchTimerInterval);
+      
+      // Xáo trộn toàn bộ từ vựng và chia thành từng đợt (mỗi đợt 6 từ)
+      const allShuffled = shuffleArray(deckCards);
+      matchBatches = [];
+      const batchSize = 6;
+      for (let i = 0; i < allShuffled.length; i += batchSize) {
+        matchBatches.push(allShuffled.slice(i, i + batchSize));
+      }
+
+      currentMatchRound = 0;
+
+      // Khởi động đồng hồ bấm giờ xuyên suốt tất cả các đợt
+      matchStartTime = Date.now();
+      matchTimer.textContent = "⏱️ 0.0s";
+      matchTimerInterval = setInterval(() => {
+        const elapsed = ((Date.now() - matchStartTime) / 1000).toFixed(1);
+        matchTimer.textContent = `⏱️ ${elapsed}s`;
+      }, 100);
+
+      showScreen(matchScreen);
+      loadMatchRound(currentMatchRound);
+    }
+
+    function loadMatchRound(roundIndex) {
+      const currentCardsBatch = matchBatches[roundIndex];
+      totalPairsInCurrentRound = currentCardsBatch.length;
+      matchedPairsInRound = 0;
+      firstSelectedCard = null;
+      secondSelectedCard = null;
+
+      matchRoundTracker.textContent = `Đợt ${roundIndex + 1} / ${matchBatches.length}`;
+
+      // Tạo các cặp thẻ (terms + defs) cho đợt hiện tại
+      const items = [];
+      currentCardsBatch.forEach((c, idx) => {
+        items.push({ id: idx, type: 'term', text: c.term });
+        items.push({ id: idx, type: 'def', text: c.def });
+      });
+
+      const shuffledRoundItems = shuffleArray(items);
+      matchGrid.innerHTML = "";
+
+      shuffledRoundItems.forEach(item => {
+        const cardElem = document.createElement("div");
+        cardElem.className = "match-card";
+        cardElem.textContent = item.text;
+        cardElem.dataset.pairId = item.id;
+        cardElem.dataset.type = item.type;
+
+        cardElem.addEventListener("click", () => handleMatchCardClick(cardElem, item));
+        matchGrid.appendChild(cardElem);
+      });
+    }
+
+    function handleMatchCardClick(element, item) {
+      if (element.classList.contains("selected") || element.classList.contains("matched") || secondSelectedCard) {
+        return;
+      }
+
+      element.classList.add("selected");
+
+      if (!firstSelectedCard) {
+        firstSelectedCard = { element, item };
+      } else {
+        secondSelectedCard = { element, item };
+
+        // Kiểm tra đúng cặp
+        if (firstSelectedCard.item.id === secondSelectedCard.item.id && firstSelectedCard.item.type !== secondSelectedCard.item.type) {
+          setTimeout(() => {
+            firstSelectedCard.element.classList.add("matched");
+            secondSelectedCard.element.classList.add("matched");
+            firstSelectedCard = null;
+            secondSelectedCard = null;
+            matchedPairsInRound++;
+
+            // Khi ghép xong toàn bộ thẻ trong đợt này
+            if (matchedPairsInRound === totalPairsInCurrentRound) {
+              currentMatchRound++;
+              if (currentMatchRound < matchBatches.length) {
+                // Sang đợt tiếp theo
+                setTimeout(() => {
+                  loadMatchRound(currentMatchRound);
+                }, 300);
+              } else {
+                // Đã hoàn thành tất cả các đợt trong học phần
+                finishMultiRoundMatch();
+              }
+            }
+          }, 200);
+        } else {
+          // Ghép sai
+          setTimeout(() => {
+            firstSelectedCard.element.classList.add("wrong");
+            secondSelectedCard.element.classList.add("wrong");
+
+            setTimeout(() => {
+              firstSelectedCard.element.classList.remove("selected", "wrong");
+              secondSelectedCard.element.classList.remove("selected", "wrong");
+              firstSelectedCard = null;
+              secondSelectedCard = null;
+            }, 450);
+          }, 200);
+        }
+      }
+    }
+
+    function finishMultiRoundMatch() {
+      clearInterval(matchTimerInterval);
+      const totalTime = ((Date.now() - matchStartTime) / 1000).toFixed(1);
+
+      const curDeck = decks.find(d => d.id === currentDeckId);
+      if (curDeck) {
+        curDeck.completed = true;
+        curDeck.lastStudiedAt = Date.now();
+        saveData();
+      }
+
+      showScreen(testResultScreen);
+      resultMainHeading.textContent = "🎉 Hoàn Thành Xuất Sắc!";
+      resultScoreText.innerHTML = `Tổng thời gian: <strong style="color: var(--match-color); font-size: 2rem;">${totalTime}s</strong> (${matchBatches.length} đợt)`;
+      resultSummary.textContent = "Bạn đã hoàn thành ghép đúng 100% tất cả các từ trong học phần!";
+      retryFailedBtn.classList.add("hidden");
+    }
+
+    exitMatchBtn.addEventListener("click", () => {
+      clearInterval(matchTimerInterval);
+      if (confirm("Thoát khỏi trò chơi ghép thẻ?")) openDeck(currentDeckId);
+    });
+
+    // --- 12. LOGIC KIỂM TRA THƯỜNG ---
     startTypingTestBtn.addEventListener("click", () => startTestingFlow("TYPING"));
     startReverseTypingTestBtn.addEventListener("click", () => startTestingFlow("REVERSE_TYPING"));
     startMcqTestBtn.addEventListener("click", () => startTestingFlow("MCQ"));
@@ -1965,9 +2213,10 @@
 
     function showTestResults() {
       showScreen(testResultScreen);
-      finalScore.textContent = `${testScore} / ${testDeck.length}`;
-      const percentage = Math.round((testScore / testDeck.length) * 100);
+      resultMainHeading.textContent = "Kết Quả Kiểm Tra";
+      resultScoreText.innerHTML = `Điểm số: <strong id="finalScore" style="color: var(--primary); font-size: 2rem;">${testScore} / ${testDeck.length}</strong>`;
       
+      const percentage = Math.round((testScore / testDeck.length) * 100);
       const curDeck = decks.find(d => d.id === currentDeckId);
       if (curDeck && percentage >= 80) {
         curDeck.completed = true;
@@ -1998,7 +2247,7 @@
       if (confirm("Thoát bài kiểm tra?")) openDeck(currentDeckId);
     });
 
-    // --- 12. KHỞI CHẠY LẦN ĐẦU ---
+    // --- 13. KHỞI CHẠY TRANG BAN ĐẦU ---.
     renderHomeScreenHub();
     showScreen(homeScreenHub);
   </script>
