@@ -3,96 +3,257 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Quizlet Pro - Học phần, Gõ từ & Trắc nghiệm</title>
+  <title>Quizlet Pro - Học phần & Ghi nhớ thông minh</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
     :root {
-      --primary: #4255ff;
-      --primary-hover: #2e38c9;
-      --bg: #f6f7fb;
+      --primary: #4f46e5;
+      --primary-hover: #4338ca;
+      --primary-light: #eef2ff;
+      --bg: #f8fafc;
       --card-bg: #ffffff;
-      --text: #1a1d28;
-      --text-sub: #586380;
-      --border: #e0e4ef;
-      --success: #23b26d;
-      --danger: #ff4d4f;
-      --warning: #ff9800;
-      --info: #0288d1;
-      --info-hover: #0277bd;
+      --text: #0f172a;
+      --text-sub: #64748b;
+      --border: #e2e8f0;
+      --border-focus: #818cf8;
+      --sidebar-bg: #0b0f19;
+      --sidebar-hover: #1e293b;
+      --sidebar-active: #312e81;
+      --sidebar-text: #94a3b8;
+      --sidebar-text-active: #ffffff;
+      --success: #10b981;
+      --success-light: #ecfdf5;
+      --danger: #ef4444;
+      --danger-light: #fef2f2;
+      --warning: #f59e0b;
+      --warning-light: #fffbeb;
+      --info: #06b6d4;
+      --info-light: #ecfeff;
+      --radius-sm: 8px;
+      --radius-md: 14px;
+      --radius-lg: 20px;
+      --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+      --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.07);
+      --shadow-lg: 0 12px 24px -4px rgba(15, 23, 42, 0.08);
+      --shadow-card: 0 2px 10px rgba(0, 0, 0, 0.04);
     }
 
     * {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
-      font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
     }
 
     body {
       background-color: var(--bg);
       color: var(--text);
       display: flex;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Sidebar Layout */
+    .sidebar {
+      width: 260px;
+      background-color: var(--sidebar-bg);
+      color: var(--sidebar-text);
+      display: flex;
+      flex-direction: column;
+      transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      flex-shrink: 0;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      overflow-x: hidden;
+      border-right: 1px solid rgba(255, 255, 255, 0.08);
+      z-index: 100;
+    }
+
+    .sidebar.collapsed {
+      width: 72px;
+    }
+
+    .sidebar-header {
+      padding: 18px 16px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .toggle-btn {
+      background: transparent;
+      border: none;
+      color: white;
+      font-size: 1.3rem;
+      cursor: pointer;
+      width: 38px;
+      height: 38px;
+      border-radius: var(--radius-sm);
+      display: grid;
+      place-content: center;
+      transition: background 0.2s;
+      flex-shrink: 0;
+    }
+
+    .toggle-btn:hover {
+      background: var(--sidebar-hover);
+    }
+
+    .sidebar-brand-text {
+      color: white;
+      font-weight: 800;
+      font-size: 1.15rem;
+      white-space: nowrap;
+      letter-spacing: -0.5px;
+    }
+
+    .sidebar.collapsed .sidebar-brand-text {
+      display: none;
+    }
+
+    .sidebar-menu {
+      padding: 16px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex: 1;
+    }
+
+    .menu-item {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      color: var(--sidebar-text);
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.92rem;
+      cursor: pointer;
+      transition: all 0.2s;
+      white-space: nowrap;
+      border: none;
+      background: transparent;
+      width: 100%;
+      text-align: left;
+    }
+
+    .menu-item:hover {
+      background-color: var(--sidebar-hover);
+      color: white;
+    }
+
+    .menu-item.active {
+      background-color: var(--sidebar-active);
+      color: var(--sidebar-text-active);
+    }
+
+    .menu-icon {
+      font-size: 1.25rem;
+      width: 24px;
+      display: grid;
+      place-content: center;
+      flex-shrink: 0;
+    }
+
+    .menu-label {
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .sidebar.collapsed .menu-label,
+    .sidebar.collapsed .sidebar-section-title,
+    .sidebar.collapsed .sidebar-divider {
+      display: none;
+    }
+
+    .sidebar-divider {
+      height: 1px;
+      background: rgba(255, 255, 255, 0.08);
+      margin: 12px 6px;
+    }
+
+    .sidebar-section-title {
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: #64748b;
+      padding: 8px 14px 4px;
+    }
+
+    #sidebarFolderList {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    /* Main Content Layout */
+    .main-wrapper {
+      flex: 1;
+      display: flex;
       flex-direction: column;
       align-items: center;
-      min-height: 100vh;
-      padding: 24px 16px;
+      padding: 28px 24px 60px;
+      min-width: 0;
     }
 
     .container {
       width: 100%;
-      max-width: 760px;
+      max-width: 860px;
       display: flex;
       flex-direction: column;
-      gap: 20px;
-    }
-
-    header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding-bottom: 12px;
-      border-bottom: 2px solid var(--border);
-    }
-
-    header h1 {
-      color: var(--primary);
-      font-size: 1.6rem;
+      gap: 24px;
     }
 
     .btn {
       background-color: var(--primary);
       color: white;
       border: none;
-      padding: 10px 16px;
-      border-radius: 8px;
+      padding: 10px 18px;
+      border-radius: var(--radius-sm);
       font-weight: 600;
       cursor: pointer;
-      transition: 0.2s ease;
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
       font-size: 0.9rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: var(--shadow-sm);
     }
 
     .btn:hover {
       background-color: var(--primary-hover);
+      transform: translateY(-1px);
+      box-shadow: var(--shadow-md);
     }
 
     .btn-secondary {
-      background-color: transparent;
+      background-color: white;
       color: var(--text-sub);
       border: 1px solid var(--border);
     }
 
     .btn-secondary:hover {
-      background-color: #edeef3;
+      background-color: var(--bg);
       color: var(--text);
+      border-color: #cbd5e1;
     }
 
     .btn-danger {
-      background-color: transparent;
+      background-color: var(--danger-light);
       color: var(--danger);
-      border: 1px solid var(--danger);
+      border: 1px solid #fecaca;
     }
 
     .btn-danger:hover {
-      background-color: #fff1f0;
+      background-color: #fee2e2;
     }
 
     .btn-success {
@@ -100,17 +261,9 @@
       color: white;
     }
 
-    .btn-success:hover {
-      background-color: #1c9459;
-    }
-
     .btn-warning {
       background-color: var(--warning);
       color: white;
-    }
-
-    .btn-warning:hover {
-      background-color: #e68900;
     }
 
     .btn-info {
@@ -118,12 +271,37 @@
       color: white;
     }
 
-    .btn-info:hover {
-      background-color: var(--info-hover);
-    }
-
     .hidden {
       display: none !important;
+    }
+
+    .audio-btn {
+      background: var(--primary-light);
+      border: none;
+      color: var(--primary);
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 1.1rem;
+      transition: all 0.2s;
+      flex-shrink: 0;
+    }
+
+    .audio-btn:hover {
+      background: var(--primary);
+      color: white;
+      transform: scale(1.08);
+    }
+
+    .flashcard-audio-btn {
+      position: absolute;
+      top: 18px;
+      right: 24px;
+      z-index: 10;
     }
 
     /* Breadcrumb */
@@ -131,12 +309,13 @@
       display: flex;
       align-items: center;
       flex-wrap: wrap;
-      gap: 6px;
-      font-size: 0.95rem;
+      gap: 8px;
+      font-size: 0.9rem;
       background: white;
-      padding: 10px 16px;
-      border-radius: 8px;
+      padding: 12px 18px;
+      border-radius: var(--radius-md);
       border: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
     }
 
     .breadcrumb-item {
@@ -151,52 +330,120 @@
 
     .breadcrumb-separator {
       color: var(--text-sub);
+      opacity: 0.5;
     }
 
     .breadcrumb-current {
       color: var(--text);
-      font-weight: 600;
+      font-weight: 700;
     }
 
-    /* Form & Input */
     .form-box {
       background: white;
-      padding: 18px;
-      border-radius: 12px;
+      padding: 20px;
+      border-radius: var(--radius-md);
       border: 1px solid var(--border);
+      box-shadow: var(--shadow-card);
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 12px;
+    }
+
+    .form-box h3 {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Collapsible Box */
+    .collapsible-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      user-select: none;
+      padding-bottom: 4px;
+    }
+
+    .collapsible-header h3 {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .toggle-arrow-btn {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text-sub);
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.85rem;
+      transition: all 0.25s ease;
+    }
+
+    .collapsible-header:hover .toggle-arrow-btn {
+      background: var(--primary-light);
+      color: var(--primary);
+      border-color: var(--border-focus);
+    }
+
+    .collapsible-box.is-collapsed .toggle-arrow-btn {
+      transform: rotate(-90deg);
+    }
+
+    .collapsible-content {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      overflow: hidden;
+    }
+
+    .collapsible-box.is-collapsed .collapsible-content {
+      display: none;
     }
 
     .input-group {
       display: flex;
-      gap: 10px;
+      gap: 8px;
     }
 
     input[type="text"], input[type="number"], select {
       flex: 1;
       padding: 10px 14px;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      font-size: 0.95rem;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-size: 0.92rem;
       outline: none;
+      background: #ffffff;
+      color: var(--text);
     }
 
     input[type="text"]:focus, input[type="number"]:focus, select:focus, textarea:focus {
-      border-color: var(--primary);
+      border-color: var(--border-focus);
+      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
     }
 
     textarea {
       width: 100%;
-      min-height: 130px;
+      min-height: 120px;
       padding: 12px 14px;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      font-size: 0.95rem;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-size: 0.92rem;
       outline: none;
       resize: vertical;
-      font-family: inherit;
       line-height: 1.6;
     }
 
@@ -205,60 +452,66 @@
       color: var(--text-sub);
     }
 
-    .action-bar {
+    .section-title {
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: var(--text);
+      margin-bottom: 14px;
       display: flex;
-      justify-content: space-between;
       align-items: center;
-      flex-wrap: wrap;
-      gap: 10px;
+      justify-content: space-between;
     }
 
-    .test-mode-buttons {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-
-    /* Thư mục & Thẻ học phần */
     .grid-container {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
       gap: 16px;
     }
 
+    /* Cards */
     .folder-card {
-      background: #ffffff;
-      border: 2px solid #dce2f2;
-      border-radius: 12px;
+      background: white;
+      border: 1.5px solid #e2e8f0;
+      border-radius: var(--radius-md);
       padding: 18px;
       cursor: pointer;
-      transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
+      transition: all 0.25s ease;
       position: relative;
       display: flex;
       align-items: center;
       gap: 14px;
+      box-shadow: var(--shadow-sm);
     }
 
     .folder-card:hover {
-      transform: translateY(-3px);
-      box-shadow: 0 6px 16px rgba(66, 85, 255, 0.12);
-      border-color: var(--primary);
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-md);
+      border-color: var(--border-focus);
     }
 
     .folder-icon {
-      font-size: 2rem;
-      line-height: 1;
+      font-size: 1.8rem;
+      width: 48px;
+      height: 48px;
+      background: var(--primary-light);
+      border-radius: 12px;
+      display: grid;
+      place-content: center;
+      flex-shrink: 0;
     }
 
     .folder-info h3 {
-      font-size: 1.1rem;
+      font-size: 1rem;
+      font-weight: 700;
       color: var(--text);
       margin-bottom: 4px;
+      padding-right: 20px;
     }
 
     .folder-info p {
-      font-size: 0.85rem;
+      font-size: 0.82rem;
       color: var(--text-sub);
+      font-weight: 500;
     }
 
     .delete-btn {
@@ -267,68 +520,77 @@
       right: 14px;
       background: none;
       border: none;
-      color: var(--text-sub);
+      color: #94a3b8;
       font-size: 1.2rem;
       cursor: pointer;
+      border-radius: 6px;
+      width: 24px;
+      height: 24px;
+      display: grid;
+      place-content: center;
+      transition: all 0.15s;
     }
 
     .delete-btn:hover {
       color: var(--danger);
+      background: var(--danger-light);
     }
 
     .deck-card {
-      background: var(--card-bg);
+      background: white;
       padding: 18px;
-      border-radius: 12px;
-      border: 2px solid var(--border);
+      border-radius: var(--radius-md);
+      border: 1.5px solid var(--border);
       cursor: pointer;
-      transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
+      transition: all 0.25s ease;
       position: relative;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
+      gap: 12px;
+      box-shadow: var(--shadow-sm);
     }
 
     .deck-card:hover {
-      transform: translateY(-3px);
-      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.08);
-      border-color: var(--primary);
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-md);
+      border-color: var(--border-focus);
     }
 
     .deck-card.completed-deck {
-      border-color: var(--success);
-      background-color: #f6ffed;
+      border-color: #a7f3d0;
+      background-color: #f0fdf4;
     }
 
     .deck-header-row {
       display: flex;
       align-items: center;
       gap: 10px;
-      margin-bottom: 6px;
-      padding-right: 28px;
+      padding-right: 24px;
     }
 
     .deck-checkbox {
       appearance: none;
       -webkit-appearance: none;
-      width: 20px;
-      height: 20px;
-      border: 2px solid #a0a6b8;
-      border-radius: 5px;
+      width: 22px;
+      height: 22px;
+      border: 2px solid #cbd5e1;
+      border-radius: 6px;
       cursor: pointer;
       display: grid;
       place-content: center;
-      transition: all 0.2s ease;
+      transition: all 0.2s;
       flex-shrink: 0;
+      background: white;
     }
 
     .deck-checkbox::before {
       content: "✓";
       color: white;
       font-size: 14px;
-      font-weight: bold;
+      font-weight: 800;
       transform: scale(0);
-      transition: transform 0.15s ease-in-out;
+      transition: transform 0.15s;
     }
 
     .deck-checkbox:checked {
@@ -341,26 +603,26 @@
     }
 
     .deck-card h3 {
-      font-size: 1.15rem;
+      font-size: 1.05rem;
+      font-weight: 700;
       color: var(--text);
       word-break: break-word;
     }
 
     .deck-card.completed-deck h3 {
-      color: #137333;
+      color: #065f46;
     }
 
     .deck-card p {
       color: var(--text-sub);
       font-size: 0.85rem;
-      margin-bottom: 12px;
-      margin-left: 30px;
+      font-weight: 500;
+      margin-left: 32px;
     }
 
     .deck-move-box {
-      margin-top: 8px;
-      padding-top: 8px;
-      border-top: 1px dashed var(--border);
+      padding-top: 10px;
+      border-top: 1px dashed #e2e8f0;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -368,17 +630,19 @@
     }
 
     .deck-move-box label {
-      font-size: 0.8rem;
+      font-size: 0.78rem;
       color: var(--text-sub);
       font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
     }
 
     .move-select {
       flex: 1;
-      padding: 6px 8px;
+      padding: 6px 10px;
       border: 1px solid var(--border);
-      border-radius: 6px;
-      font-size: 0.85rem;
+      border-radius: var(--radius-sm);
+      font-size: 0.82rem;
       background: var(--bg);
       color: var(--text);
       cursor: pointer;
@@ -387,8 +651,8 @@
     /* Flashcard 3D */
     .scene {
       width: 100%;
-      height: 300px;
-      perspective: 1000px;
+      height: 320px;
+      perspective: 1200px;
       cursor: pointer;
     }
 
@@ -397,9 +661,9 @@
       height: 100%;
       position: relative;
       transform-style: preserve-3d;
-      transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1);
-      border-radius: 16px;
-      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.06);
+      transition: transform 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-lg);
     }
 
     .card.is-flipped {
@@ -415,8 +679,8 @@
       flex-direction: column;
       justify-content: center;
       align-items: center;
-      padding: 28px;
-      border-radius: 16px;
+      padding: 36px 28px;
+      border-radius: var(--radius-lg);
       background: var(--card-bg);
       border: 2px solid var(--border);
       text-align: center;
@@ -424,24 +688,28 @@
 
     .card-face-back {
       transform: rotateY(180deg);
-      background: #fafbff;
+      background: linear-gradient(180deg, #fdfefe 0%, #f4f6fc 100%);
     }
 
     .tag {
       position: absolute;
-      top: 16px;
-      left: 20px;
-      font-size: 0.8rem;
-      font-weight: 700;
+      top: 18px;
+      left: 24px;
+      font-size: 0.75rem;
+      font-weight: 800;
       text-transform: uppercase;
-      letter-spacing: 1px;
-      color: var(--text-sub);
+      letter-spacing: 1.2px;
+      color: var(--primary);
+      background: var(--primary-light);
+      padding: 4px 10px;
+      border-radius: 20px;
     }
 
     .card-text {
-      font-size: 1.4rem;
+      font-size: 1.5rem;
       line-height: 1.5;
-      font-weight: 500;
+      font-weight: 600;
+      color: var(--text);
     }
 
     .controls {
@@ -449,19 +717,33 @@
       justify-content: space-between;
       align-items: center;
       background: white;
-      padding: 12px 20px;
-      border-radius: 12px;
+      padding: 14px 22px;
+      border-radius: var(--radius-md);
       border: 1px solid var(--border);
+      box-shadow: var(--shadow-card);
     }
 
-    /* Khung chia nhỏ học phần */
+    .action-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .test-mode-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
     .split-options-box {
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 10px;
       background: var(--bg);
-      padding: 12px;
-      border-radius: 8px;
+      padding: 14px;
+      border-radius: var(--radius-sm);
       border: 1px solid var(--border);
     }
 
@@ -469,7 +751,7 @@
       display: flex;
       align-items: center;
       gap: 8px;
-      font-size: 0.95rem;
+      font-size: 0.9rem;
       font-weight: 600;
       color: var(--text);
       cursor: pointer;
@@ -479,6 +761,7 @@
       width: 18px;
       height: 18px;
       cursor: pointer;
+      accent-color: var(--primary);
     }
 
     .split-limit-row {
@@ -488,92 +771,97 @@
     }
 
     .split-limit-row input {
-      max-width: 120px;
+      max-width: 110px;
     }
 
-    /* Màn hình Kiểm tra */
+    /* Test Screen */
     .test-box {
       background: white;
-      padding: 30px;
-      border-radius: 16px;
+      padding: 32px;
+      border-radius: var(--radius-lg);
       border: 1px solid var(--border);
       display: flex;
       flex-direction: column;
-      gap: 20px;
-      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.05);
+      gap: 24px;
+      box-shadow: var(--shadow-lg);
+    }
+
+    .test-prompt-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      padding: 24px 20px;
+      background: var(--bg);
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
     }
 
     .test-prompt {
-      font-size: 1.4rem;
-      font-weight: 600;
-      text-align: center;
-      padding: 20px;
-      background: var(--bg);
-      border-radius: 12px;
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--text);
     }
 
     .test-input {
       width: 100%;
-      padding: 14px 16px;
+      padding: 16px 20px;
       border: 2px solid var(--border);
-      border-radius: 10px;
-      font-size: 1.1rem;
+      border-radius: var(--radius-md);
+      font-size: 1.15rem;
       outline: none;
-      transition: border-color 0.3s, box-shadow 0.3s;
+      transition: all 0.2s;
     }
 
     .test-input:focus {
       border-color: var(--primary);
+      box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.15);
     }
 
     .test-input.correct {
       border-color: var(--success);
-      background-color: #f6ffed;
+      background-color: var(--success-light);
+      color: #065f46;
     }
 
     .test-input.incorrect {
       border-color: var(--danger);
-      background-color: #fff1f0;
+      background-color: var(--danger-light);
+      color: #991b1b;
     }
 
     .feedback-box {
-      background: #fafafa;
-      padding: 16px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
+      background: #fdfdfd;
+      padding: 20px;
+      border-radius: var(--radius-md);
+      border: 1.5px solid #fecaca;
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 14px;
     }
 
     .feedback-title {
-      font-weight: bold;
+      font-weight: 800;
       color: var(--danger);
+      font-size: 1rem;
     }
 
     .feedback-actions {
       display: flex;
-      gap: 10px;
-      margin-top: 8px;
-    }
-
-    .feedback-actions .btn {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
+      gap: 12px;
+      margin-top: 6px;
     }
 
     .key-badge {
-      background: rgba(0, 0, 0, 0.15);
-      padding: 2px 6px;
+      background: rgba(0, 0, 0, 0.2);
+      padding: 3px 8px;
       border-radius: 4px;
-      font-size: 0.85rem;
-      font-weight: bold;
+      font-size: 0.8rem;
+      font-weight: 800;
       border: 1px solid rgba(255, 255, 255, 0.3);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
     }
 
-    /* Giao diện 4 lựa chọn Trắc nghiệm */
     .mcq-options-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -589,244 +877,321 @@
     .mcq-btn {
       background: white;
       border: 2px solid var(--border);
-      border-radius: 10px;
-      padding: 16px 18px;
+      border-radius: var(--radius-md);
+      padding: 18px 20px;
       font-size: 1.05rem;
-      font-weight: 500;
+      font-weight: 600;
       color: var(--text);
       cursor: pointer;
       text-align: left;
-      transition: all 0.2s ease;
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 12px;
+      box-shadow: var(--shadow-sm);
     }
 
     .mcq-btn:hover:not([disabled]) {
       border-color: var(--primary);
-      background-color: #f8f9ff;
+      background-color: var(--primary-light);
+      transform: translateY(-2px);
     }
 
     .mcq-btn.mcq-correct {
       border-color: var(--success) !important;
-      background-color: #f6ffed !important;
-      color: #137333 !important;
-      font-weight: bold;
+      background-color: var(--success-light) !important;
+      color: #065f46 !important;
+      font-weight: 700;
     }
 
     .mcq-btn.mcq-incorrect {
       border-color: var(--danger) !important;
-      background-color: #fff1f0 !important;
-      color: var(--danger) !important;
-      font-weight: bold;
+      background-color: var(--danger-light) !important;
+      color: #991b1b !important;
+      font-weight: 700;
+    }
+
+    .home-section-box {
+      background: white;
+      padding: 22px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
     }
   </style>
 </head>
 <body>
 
-  <div class="container">
-    <header>
-      <h1 id="appTitle">Quizlet Pro</h1>
-      <button class="btn btn-secondary hidden" id="topBackBtn">← Quay lại</button>
-    </header>
+  <!-- ================= SIDEBAR TRÁI ================= -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <button class="toggle-btn" id="sidebarToggleBtn" title="Thu gọn / Mở rộng Sidebar">☰</button>
+      <span class="sidebar-brand-text">Quizlet Pro</span>
+    </div>
 
-    <nav class="breadcrumb" id="breadcrumbNav"></nav>
+    <div class="sidebar-menu">
+      <button class="menu-item active" id="navHomeBtn">
+        <span class="menu-icon">🏠</span>
+        <span class="menu-label">Trang chủ</span>
+      </button>
 
-    <!-- ================= MÀN HÌNH CHÍNH ================= -->
-    <div id="mainFolderScreen" class="screen">
-      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px;">
-        <div class="form-box">
-          <h3 id="createFolderHeading">📁 Tạo Thư Mục Con</h3>
-          <div class="input-group">
-            <input type="text" id="newFolderName" placeholder="Tên thư mục...">
-            <button class="btn" id="createFolderBtn">Tạo</button>
+      <div class="sidebar-divider"></div>
+      <div class="sidebar-section-title">Thư mục của bạn</div>
+
+      <div id="sidebarFolderList"></div>
+
+      <button class="menu-item" id="sidebarNewFolderBtn" style="color: #818cf8;">
+        <span class="menu-icon">➕</span>
+        <span class="menu-label">Thư mục mới</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- ================= NỘI DUNG CHÍNH ================= -->
+  <main class="main-wrapper">
+    <div class="container">
+      <nav class="breadcrumb" id="breadcrumbNav"></nav>
+
+      <!-- ================= MÀN HÌNH 1: TRANG CHỦ ================= -->
+      <div id="homeScreenHub" class="screen">
+        <div class="home-section-box" style="margin-bottom: 24px;">
+          <div class="section-title">
+            <span>⏱️ Recent (Học phần gần nhất)</span>
           </div>
+          <div class="grid-container" id="recentDeckGrid"></div>
         </div>
 
-        <div class="form-box">
-          <h3 id="createDeckHeading">📚 Tạo Học Phần</h3>
+        <div class="home-section-box" style="margin-bottom: 24px;">
+          <div class="section-title">
+            <span>🎯 Next (Gợi ý học phần tiếp theo)</span>
+          </div>
+          <div class="grid-container" id="nextDeckGrid"></div>
+        </div>
+
+        <div class="home-section-box">
+          <div class="section-title">
+            <span>🧠 Remember (Gợi nhớ kiến thức)</span>
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <span style="font-size: 0.85rem; color: var(--text-sub);">Chu kỳ:</span>
+              <select id="rememberIntervalSelect" style="padding: 6px 12px; font-size: 0.85rem;">
+                <option value="1">1 ngày trước</option>
+                <option value="2">2 ngày trước</option>
+                <option value="3">3 ngày trước</option>
+                <option value="7">7 ngày trước</option>
+              </select>
+            </div>
+          </div>
+          <div class="grid-container" id="rememberDeckGrid"></div>
+        </div>
+      </div>
+
+      <!-- ================= MÀN HÌNH 2: BÊN TRONG THƯ MỤC ================= -->
+      <div id="insideFolderScreen" class="screen hidden">
+        <div class="form-box" style="margin-bottom: 24px;">
+          <h3>📚 Tạo Học Phần Trong Thư Mục Này</h3>
           <div class="input-group">
-            <input type="text" id="newDeckName" placeholder="Tên học phần...">
+            <input type="text" id="newDeckName" placeholder="Nhập tên học phần mới...">
             <button class="btn" id="createDeckBtn">Tạo</button>
           </div>
         </div>
-      </div>
 
-      <section style="margin-bottom: 24px;">
-        <h3 style="margin-bottom: 12px;" id="folderSectionTitle">📁 Thư mục</h3>
-        <div class="grid-container" id="currentFolderGrid"></div>
-      </section>
+        <section style="margin-bottom: 24px;">
+          <h3 class="section-title">📁 Thư mục con</h3>
+          <div class="grid-container" id="currentFolderGrid"></div>
+        </section>
 
-      <section>
-        <h3 style="margin-bottom: 12px;" id="deckSectionTitle">📄 Học phần</h3>
-        <p class="hint-text" style="margin-bottom: 12px;">
-          (Tích chọn vào ô vuông để đánh dấu đã học xong học phần đó)
-        </p>
-        <div class="grid-container" id="currentDeckGrid"></div>
-      </section>
-    </div>
-
-    <!-- ================= MÀN HÌNH FLASHCARD ================= -->
-    <div id="deckDetailScreen" class="screen hidden">
-      <div class="action-bar">
-        <h2 id="currentDeckTitle">Tên học phần</h2>
-        <div class="test-mode-buttons">
-          <button class="btn btn-warning" id="startTypingTestBtn">✍️ Gõ Tiếng Việt</button>
-          <button class="btn btn-info" id="startReverseTypingTestBtn">📖 Kiểm tra từ vựng (Gõ Tiếng Anh)</button>
-          <button class="btn btn-primary" id="startMcqTestBtn">🎯 Trắc nghiệm 4 lựa chọn</button>
-        </div>
-      </div>
-
-      <div class="scene" id="flashcardScene" title="Nhấn để lật thẻ">
-        <div class="card" id="cardElement">
-          <div class="card-face card-face-front">
-            <span class="tag">Thuật ngữ / Câu hỏi</span>
-            <div class="card-text" id="frontText">...</div>
+        <section>
+          <div class="section-title">
+            <span>📄 Học phần</span>
           </div>
-          <div class="card-face card-face-back">
-            <span class="tag">Định nghĩa / Đáp án</span>
-            <div class="card-text" id="backText">...</div>
-          </div>
-        </div>
+          <div class="grid-container" id="currentDeckGrid"></div>
+        </section>
       </div>
 
-      <div class="controls">
-        <button class="btn btn-secondary" id="shuffleBtn">Xáo trộn</button>
-        <button class="btn" id="prevBtn">← Trước</button>
-        <span style="font-weight: 600; color: var(--text-sub);" id="counter">0 / 0</span>
-        <button class="btn" id="nextBtn">Sau →</button>
-        <button class="btn btn-danger" id="deleteCardBtn">Xóa thẻ</button>
-      </div>
-
-      <div class="form-box">
-        <h3>Thêm danh sách từ mới</h3>
-        <p class="hint-text">
-          Nhập theo cấu trúc: <strong>Từ ngữ , Định nghĩa</strong> (Mỗi từ 1 dòng, xuống dòng để tạo từ tiếp theo)
-        </p>
-        <textarea id="bulkCardsInput" placeholder="Ví dụ:&#10;Hello , Xin chào&#10;Apple , Quả táo&#10;Book , Quyển sách"></textarea>
-
-        <div class="split-options-box">
-          <label class="split-toggle-label">
-            <input type="checkbox" id="splitDeckCheckbox">
-            Tách thành nhiều học phần theo giới hạn từ (.1, .2, .3...)
-          </label>
-          <div class="split-limit-row hidden" id="splitLimitRow">
-            <span style="font-size: 0.9rem;">Số từ tối đa mỗi phần:</span>
-            <input type="number" id="splitLimitInput" value="25" min="1" max="500">
+      <!-- ================= MÀN HÌNH 3: FLASHCARD ================= -->
+      <div id="deckDetailScreen" class="screen hidden">
+        <div class="action-bar">
+          <h2 id="currentDeckTitle" style="font-size: 1.4rem; font-weight: 800;">Tên học phần</h2>
+          <div class="test-mode-buttons">
+            <button class="btn btn-warning" id="startTypingTestBtn">✍️ Gõ Tiếng Việt</button>
+            <button class="btn btn-info" id="startReverseTypingTestBtn">📖 Kiểm tra từ vựng (Gõ Tiếng Anh)</button>
+            <button class="btn btn-primary" id="startMcqTestBtn">🎯 Trắc nghiệm 4 lựa chọn</button>
           </div>
         </div>
 
-        <button class="btn" id="addBulkCardBtn">Thêm danh sách từ</button>
-      </div>
-    </div>
-
-    <!-- ================= MÀN HÌNH KIỂM TRA ================= -->
-    <div id="testScreen" class="screen hidden">
-      <div class="action-bar">
-        <h2>Kiểm tra: <span id="testDeckTitle"></span></h2>
-        <button class="btn btn-secondary" id="exitTestBtn">Thoát</button>
-      </div>
-
-      <div class="test-box">
-        <div style="display: flex; justify-content: space-between; color: var(--text-sub);">
-          <span id="testProgress">Câu 1 / 10</span>
-          <span id="testScoreTracker">Điểm: 0</span>
-        </div>
-
-        <div class="test-prompt" id="testPromptText">Thuật ngữ hiển thị ở đây</div>
-
-        <!-- 1. Vùng làm bài: Gõ từ (Xuôi & Ngược) -->
-        <div id="typingArea">
-          <div>
-            <input type="text" class="test-input" id="testAnswerInput" placeholder="Nhập câu trả lời..." autocomplete="off">
-          </div>
-
-          <div class="feedback-box hidden" id="feedbackBox">
-            <div class="feedback-title">Chưa hoàn toàn chính xác!</div>
-            <div><strong>Đáp án gốc:</strong> <span id="correctAnswerText"></span></div>
-            <div><strong>Câu trả lời của bạn:</strong> <span id="userAnswerText"></span></div>
-            
-            <div class="feedback-actions">
-              <button class="btn btn-success" id="acceptCloseBtn">
-                <span class="key-badge">Q</span> Chấp nhận (Đúng tương đối)
-              </button>
-              <button class="btn btn-danger" id="markRetryBtn">
-                <span class="key-badge">E</span> Cần học lại
-              </button>
+        <div class="scene" id="flashcardScene" title="Nhấn vào thẻ để lật">
+          <div class="card" id="cardElement">
+            <div class="card-face card-face-front">
+              <span class="tag">Thuật ngữ</span>
+              <button class="audio-btn flashcard-audio-btn" id="frontAudioBtn" title="Phát âm từ vựng">🔊</button>
+              <div class="card-text" id="frontText">...</div>
+            </div>
+            <div class="card-face card-face-back">
+              <span class="tag">Định nghĩa</span>
+              <div class="card-text" id="backText">...</div>
             </div>
           </div>
-
-          <button class="btn" id="submitAnswerBtn" style="margin-top: 16px; width: 100%;">Kiểm tra đáp án (Enter)</button>
         </div>
 
-        <!-- 2. Vùng làm bài: 4 Lựa chọn Trắc nghiệm -->
-        <div id="mcqArea" class="hidden">
-          <div class="mcq-options-grid" id="mcqOptionsGrid"></div>
+        <div class="controls">
+          <button class="btn btn-secondary" id="shuffleBtn">🔀 Xáo trộn</button>
+          <div style="display: flex; align-items: center; gap: 14px;">
+            <button class="btn btn-secondary" id="prevBtn">← Trước</button>
+            <span style="font-weight: 700; color: var(--text-sub);" id="counter">0 / 0</span>
+            <button class="btn btn-secondary" id="nextBtn">Sau →</button>
+          </div>
+          <button class="btn btn-danger" id="deleteCardBtn">🗑️ Xóa thẻ</button>
+        </div>
+
+        <div class="form-box collapsible-box" id="bulkAddBox">
+          <div class="collapsible-header" id="bulkToggleHeader" title="Nhấp để thu gọn / mở rộng">
+            <h3>➕ Thêm danh sách từ mới</h3>
+            <button class="toggle-arrow-btn" id="bulkToggleArrowBtn">▼</button>
+          </div>
+
+          <div class="collapsible-content" id="bulkContent">
+            <p class="hint-text">
+              Cú pháp: <strong>Từ ngữ , Định nghĩa</strong> (Mỗi từ 1 dòng, nhấn Enter để xuống dòng)
+            </p>
+            <textarea id="bulkCardsInput" placeholder="Ví dụ:&#10;Hello , Xin chào&#10;Apple , Quả táo&#10;Book , Quyển sách"></textarea>
+
+            <div class="split-options-box">
+              <label class="split-toggle-label">
+                <input type="checkbox" id="splitDeckCheckbox">
+                Tách thành nhiều học phần theo giới hạn từ (.1, .2, .3...)
+              </label>
+              <div class="split-limit-row hidden" id="splitLimitRow">
+                <span style="font-size: 0.85rem; font-weight: 600;">Số từ tối đa mỗi phần:</span>
+                <input type="number" id="splitLimitInput" value="25" min="1" max="500">
+              </div>
+            </div>
+
+            <button class="btn" id="addBulkCardBtn">Nạp danh sách từ</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================= MÀN HÌNH 4: KIỂM TRA ================= -->
+      <div id="testScreen" class="screen hidden">
+        <div class="action-bar">
+          <h2 style="font-size: 1.3rem; font-weight: 800;">Kiểm tra: <span id="testDeckTitle" style="color: var(--primary);"></span></h2>
+          <button class="btn btn-secondary" id="exitTestBtn">Thoát</button>
+        </div>
+
+        <div class="test-box">
+          <div style="display: flex; justify-content: space-between; font-weight: 700; color: var(--text-sub);">
+            <span id="testProgress">Câu 1 / 10</span>
+            <span id="testScoreTracker" style="color: var(--primary);">Điểm: 0</span>
+          </div>
+
+          <div class="test-prompt-row">
+            <div class="test-prompt" id="testPromptText">Thuật ngữ hiển thị ở đây</div>
+            <button class="audio-btn hidden" id="testAudioBtn" title="Phát âm từ vựng">🔊</button>
+          </div>
+
+          <div id="typingArea">
+            <div>
+              <input type="text" class="test-input" id="testAnswerInput" placeholder="Nhập câu trả lời..." autocomplete="off">
+            </div>
+
+            <div class="feedback-box hidden" id="feedbackBox">
+              <div class="feedback-title">Chưa hoàn toàn chính xác!</div>
+              <div><strong>Đáp án gốc:</strong> <span id="correctAnswerText" style="color: var(--success); font-weight: 700;"></span></div>
+              <div><strong>Câu trả lời của bạn:</strong> <span id="userAnswerText" style="color: var(--danger); font-weight: 700;"></span></div>
+              
+              <div class="feedback-actions">
+                <button class="btn btn-success" id="acceptCloseBtn">
+                  <span class="key-badge">Q</span> Chấp nhận (Đúng tương đối)
+                </button>
+                <button class="btn btn-danger" id="markRetryBtn">
+                  <span class="key-badge">E</span> Cần học lại
+                </button>
+              </div>
+            </div>
+
+            <button class="btn" id="submitAnswerBtn" style="margin-top: 16px; width: 100%; padding: 14px;">Kiểm tra đáp án (Enter)</button>
+          </div>
+
+          <div id="mcqArea" class="hidden">
+            <div class="mcq-options-grid" id="mcqOptionsGrid"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================= MÀN HÌNH 5: KẾT QUẢ ================= -->
+      <div id="testResultScreen" class="screen hidden">
+        <div class="test-box" style="text-align: center; padding: 48px 24px;">
+          <h2 style="font-size: 1.8rem; font-weight: 800;">Kết Quả Kiểm Tra</h2>
+          <p style="font-size: 1.5rem; margin: 20px 0;">Điểm số của bạn: <strong id="finalScore" style="color: var(--primary); font-size: 2rem;">0/0</strong></p>
+          <p id="resultSummary" style="color: var(--text-sub); font-size: 1.05rem; margin-bottom: 28px;"></p>
+          <div style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;">
+            <button class="btn btn-warning hidden" id="retryFailedBtn">🔄 Học lại các từ chưa thuộc</button>
+            <button class="btn" id="finishTestBtn">Quay về học phần</button>
+          </div>
         </div>
       </div>
     </div>
-
-    <!-- ================= MÀN HÌNH KẾT QUẢ KIỂM TRA ================= -->
-    <div id="testResultScreen" class="screen hidden">
-      <div class="test-box" style="text-align: center;">
-        <h2>Kết Quả Kiểm Tra</h2>
-        <p style="font-size: 1.3rem; margin: 15px 0;">Điểm số của bạn: <strong id="finalScore" style="color: var(--primary);">0/0</strong></p>
-        <p id="resultSummary" style="color: var(--text-sub); margin-bottom: 20px;"></p>
-        <div style="display: flex; gap: 10px; justify-content: center;">
-          <button class="btn btn-warning hidden" id="retryFailedBtn">🔄 Học lại các từ chưa thuộc</button>
-          <button class="btn" id="finishTestBtn">Quay về học phần</button>
-        </div>
-      </div>
-    </div>
-  </div>
+  </main>
 
   <script>
-    // --- 1. DỮ LIỆU BAN ĐẦU ---
+    // --- 1. PHÁT ÂM TIẾNG ANH ---
+    function speakText(text) {
+      if (!('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = 'en-US';
+      utterance.rate = 0.9;
+      window.speechSynthesis.speak(utterance);
+    }
+
+    // --- 2. DỮ LIỆU BAN ĐẦU ---
+    const now = Date.now();
+    const oneDay = 24 * 60 * 60 * 1000;
+
     const defaultFolders = [
-      { id: "folder_1", parentId: null, name: "Ngoại ngữ" },
-      { id: "folder_1_1", parentId: "folder_1", name: "Tiếng Anh Giao Tiếp" },
-      { id: "folder_2", parentId: null, name: "Lập trình Web" }
+      { id: "folder_1", parentId: null, name: "EMPIRE CĐ15" },
+      { id: "folder_2", parentId: null, name: "ENGLISH MRS TRAN" }
     ];
 
     const defaultDecks = [
       {
         id: "deck_1",
-        folderId: "folder_1_1",
-        name: "Từ vựng Giao tiếp Cơ bản",
+        folderId: "folder_1",
+        name: "LS.2",
         completed: false,
+        lastStudiedAt: now - (10 * 60 * 1000), // Đã học 10 phút trước
         cards: [
-          { term: "Hello", def: "Xin chào" },
-          { term: "Goodbye", def: "Tạm biệt" },
-          { term: "Thank you", def: "Cảm ơn" },
-          { term: "Please", def: "Làm ơn" },
-          { term: "Sorry", def: "Xin lỗi" }
+          { term: "Ambition", def: "Khát vọng, hoài bão" },
+          { term: "Dedication", def: "Sự cống hiến, tận tụy" }
         ]
       },
       {
         id: "deck_2",
-        folderId: "folder_2",
-        name: "HTML & CSS Cơ bản",
-        completed: true,
+        folderId: "folder_1",
+        name: "Từ vựng Topic 1.2",
+        completed: false,
+        lastStudiedAt: null,
         cards: [
-          { term: "HTML", def: "Ngôn ngữ đánh dấu cấu trúc web" },
-          { term: "CSS", def: "Ngôn ngữ quy định cách hiển thị" },
-          { term: "JavaScript", def: "Ngôn ngữ lập trình logic tương tác" },
-          { term: "Responsive", def: "Tương thích đa kích thước màn hình" }
+          { term: "Innovation", def: "Sự đổi mới, sáng tạo" },
+          { term: "Leadership", def: "Khả năng lãnh đạo" }
         ]
       },
       {
         id: "deck_3",
-        folderId: null,
-        name: "Kiến thức chung (Trang chủ)",
-        completed: false,
+        folderId: "folder_2",
+        name: "Grammar Unit 1",
+        completed: true,
+        lastStudiedAt: now - (2 * oneDay),
         cards: [
-          { term: "RAM", def: "Bộ nhớ truy xuất ngẫu nhiên" },
-          { term: "CPU", def: "Bộ xử lý trung tâm" }
+          { term: "Present Perfect", def: "Thì hiện tại hoàn thành" }
         ]
       }
     ];
 
-    // --- 2. TRẠNG THÁI ỨNG DỤNG ---
+    // --- 3. TRẠNG THÁI ỨNG DỤNG ---
     let folders = JSON.parse(localStorage.getItem("quizlet_folders")) || defaultFolders;
     let decks = JSON.parse(localStorage.getItem("quizlet_decks")) || defaultDecks;
     
@@ -834,47 +1199,56 @@
     let currentDeckId = null;
     let currentCardIndex = 0;
 
-    // 'TYPING' (Anh -> Việt) | 'REVERSE_TYPING' (Việt -> Anh) | 'MCQ' (Trắc nghiệm)
     let testMode = "TYPING"; 
     let testDeck = [];
     let testIndex = 0;
     let testScore = 0;
     let needReviewCards = [];
 
-    // --- 3. DOM ELEMENTS ---
+    // --- 4. DOM ELEMENTS ---
+    const sidebar = document.getElementById("sidebar");
+    const sidebarToggleBtn = document.getElementById("sidebarToggleBtn");
+    const sidebarFolderList = document.getElementById("sidebarFolderList");
+    const navHomeBtn = document.getElementById("navHomeBtn");
+    const sidebarNewFolderBtn = document.getElementById("sidebarNewFolderBtn");
+
     const breadcrumbNav = document.getElementById("breadcrumbNav");
-    const mainFolderScreen = document.getElementById("mainFolderScreen");
+    const homeScreenHub = document.getElementById("homeScreenHub");
+    const insideFolderScreen = document.getElementById("insideFolderScreen");
     const deckDetailScreen = document.getElementById("deckDetailScreen");
     const testScreen = document.getElementById("testScreen");
     const testResultScreen = document.getElementById("testResultScreen");
-    const topBackBtn = document.getElementById("topBackBtn");
 
-    const createFolderHeading = document.getElementById("createFolderHeading");
-    const createDeckHeading = document.getElementById("createDeckHeading");
-    const newFolderName = document.getElementById("newFolderName");
-    const createFolderBtn = document.getElementById("createFolderBtn");
+    const recentDeckGrid = document.getElementById("recentDeckGrid");
+    const nextDeckGrid = document.getElementById("nextDeckGrid");
+    const rememberDeckGrid = document.getElementById("rememberDeckGrid");
+    const rememberIntervalSelect = document.getElementById("rememberIntervalSelect");
+
     const newDeckName = document.getElementById("newDeckName");
     const createDeckBtn = document.getElementById("createDeckBtn");
     const currentFolderGrid = document.getElementById("currentFolderGrid");
     const currentDeckGrid = document.getElementById("currentDeckGrid");
-    const folderSectionTitle = document.getElementById("folderSectionTitle");
-    const deckSectionTitle = document.getElementById("deckSectionTitle");
 
     const currentDeckTitle = document.getElementById("currentDeckTitle");
     const scene = document.getElementById("flashcardScene");
     const card = document.getElementById("cardElement");
     const frontText = document.getElementById("frontText");
     const backText = document.getElementById("backText");
+    const frontAudioBtn = document.getElementById("frontAudioBtn");
     const counter = document.getElementById("counter");
     const prevBtn = document.getElementById("prevBtn");
     const nextBtn = document.getElementById("nextBtn");
     const shuffleBtn = document.getElementById("shuffleBtn");
     const deleteCardBtn = document.getElementById("deleteCardBtn");
+    
+    const bulkAddBox = document.getElementById("bulkAddBox");
+    const bulkToggleHeader = document.getElementById("bulkToggleHeader");
     const bulkCardsInput = document.getElementById("bulkCardsInput");
     const addBulkCardBtn = document.getElementById("addBulkCardBtn");
     const splitDeckCheckbox = document.getElementById("splitDeckCheckbox");
     const splitLimitRow = document.getElementById("splitLimitRow");
     const splitLimitInput = document.getElementById("splitLimitInput");
+
     const startTypingTestBtn = document.getElementById("startTypingTestBtn");
     const startReverseTypingTestBtn = document.getElementById("startReverseTypingTestBtn");
     const startMcqTestBtn = document.getElementById("startMcqTestBtn");
@@ -883,6 +1257,7 @@
     const testProgress = document.getElementById("testProgress");
     const testScoreTracker = document.getElementById("testScoreTracker");
     const testPromptText = document.getElementById("testPromptText");
+    const testAudioBtn = document.getElementById("testAudioBtn");
     const typingArea = document.getElementById("typingArea");
     const mcqArea = document.getElementById("mcqArea");
     const mcqOptionsGrid = document.getElementById("mcqOptionsGrid");
@@ -899,10 +1274,11 @@
     const retryFailedBtn = document.getElementById("retryFailedBtn");
     const finishTestBtn = document.getElementById("finishTestBtn");
 
-    // --- 4. HÀM LƯU DỮ LIỆU & ĐIỀU HƯỚNG ---
+    // --- 5. HÀM QUẢN LÝ DỮ LIỆU ---
     function saveData() {
       localStorage.setItem("quizlet_folders", JSON.stringify(folders));
       localStorage.setItem("quizlet_decks", JSON.stringify(decks));
+      renderSidebarFolders();
     }
 
     function shuffleArray(array) {
@@ -915,31 +1291,62 @@
     }
 
     function showScreen(screen) {
-      [mainFolderScreen, deckDetailScreen, testScreen, testResultScreen].forEach(s => s.classList.add("hidden"));
+      [homeScreenHub, insideFolderScreen, deckDetailScreen, testScreen, testResultScreen].forEach(s => s.classList.add("hidden"));
       screen.classList.remove("hidden");
-
-      if (screen === mainFolderScreen && currentFolderId === null) {
-        topBackBtn.classList.add("hidden");
-      } else {
-        topBackBtn.classList.remove("hidden");
-      }
     }
 
-    topBackBtn.addEventListener("click", () => {
-      if (!testScreen.classList.contains("hidden")) {
-        if (confirm("Thoát khỏi bài kiểm tra hiện tại?")) openDeck(currentDeckId);
-      } else if (!deckDetailScreen.classList.contains("hidden")) {
-        renderCurrentFolderView();
-        showScreen(mainFolderScreen);
-      } else if (currentFolderId !== null) {
-        const cur = folders.find(f => f.id === currentFolderId);
-        currentFolderId = cur ? cur.parentId : null;
-        renderCurrentFolderView();
-        showScreen(mainFolderScreen);
+    // --- 6. LOGIC SIDEBAR ---
+    sidebarToggleBtn.addEventListener("click", () => {
+      sidebar.classList.toggle("collapsed");
+    });
+
+    function renderSidebarFolders() {
+      sidebarFolderList.innerHTML = "";
+      folders.filter(f => f.parentId === null).forEach(folder => {
+        const btn = document.createElement("button");
+        btn.className = `menu-item ${currentFolderId === folder.id ? "active" : ""}`;
+        btn.title = folder.name;
+        btn.innerHTML = `
+          <span class="menu-icon">📁</span>
+          <span class="menu-label">${folder.name}</span>
+        `;
+        btn.addEventListener("click", () => {
+          currentFolderId = folder.id;
+          renderCurrentFolderView();
+          showScreen(insideFolderScreen);
+        });
+        sidebarFolderList.appendChild(btn);
+      });
+    }
+
+    navHomeBtn.addEventListener("click", () => {
+      currentFolderId = null;
+      renderHomeScreenHub();
+      showScreen(homeScreenHub);
+    });
+
+    sidebarNewFolderBtn.addEventListener("click", () => {
+      const isSubFolder = currentFolderId !== null;
+      const cur = isSubFolder ? folders.find(f => f.id === currentFolderId) : null;
+      const promptTitle = isSubFolder ? `Nhập tên thư mục con (bên trong "${cur.name}"):` : "Nhập tên thư mục chính mới:";
+
+      const name = prompt(promptTitle);
+      if (name && name.trim()) {
+        folders.push({
+          id: "folder_" + Date.now(),
+          parentId: currentFolderId,
+          name: name.trim()
+        });
+        saveData();
+        if (currentFolderId === null) {
+          renderHomeScreenHub();
+        } else {
+          renderCurrentFolderView();
+        }
       }
     });
 
-    // --- 5. RENDER BREADCRUMB ---
+    // --- 7. RENDER BREADCRUMB ---
     function renderBreadcrumb() {
       breadcrumbNav.innerHTML = "";
 
@@ -948,7 +1355,8 @@
       homeCrumb.textContent = "🏠 Trang chủ";
       homeCrumb.addEventListener("click", () => {
         currentFolderId = null;
-        renderCurrentFolderView();
+        renderHomeScreenHub();
+        showScreen(homeScreenHub);
       });
       breadcrumbNav.appendChild(homeCrumb);
 
@@ -984,20 +1392,81 @@
           item.addEventListener("click", () => {
             currentFolderId = folder.id;
             renderCurrentFolderView();
+            showScreen(insideFolderScreen);
           });
           breadcrumbNav.appendChild(item);
         }
       });
     }
 
-    // --- 6. RENDER GIAO DIỆN THƯ MỤC HIỆN TẠI ---
+    // --- 8. RENDER TRANG CHỦ HUB ---
+    function renderHomeScreenHub() {
+      renderBreadcrumb();
+      renderSidebarFolders();
+
+      // 1. RECENT: Truyền cờ isRecentContext = true
+      recentDeckGrid.innerHTML = "";
+      const studiedDecks = decks.filter(d => d.lastStudiedAt).sort((a, b) => b.lastStudiedAt - a.lastStudiedAt);
+
+      if (studiedDecks.length === 0) {
+        recentDeckGrid.innerHTML = `<p class="hint-text">Bạn chưa học học phần nào gần đây. Hãy mở một học phần trong thư mục để bắt đầu!</p>`;
+      } else {
+        studiedDecks.slice(0, 4).forEach(d => {
+          recentDeckGrid.appendChild(createDeckCardElement(d, true));
+        });
+      }
+
+      // 2. NEXT
+      nextDeckGrid.innerHTML = "";
+      const nextSuggestions = [];
+      const completedDecks = decks.filter(d => d.completed && d.folderId);
+      completedDecks.forEach(completedDeck => {
+        const siblingDecks = decks.filter(d => d.folderId === completedDeck.folderId && !d.completed);
+        siblingDecks.forEach(sib => {
+          if (!nextSuggestions.some(item => item.id === sib.id)) {
+            nextSuggestions.push(sib);
+          }
+        });
+      });
+
+      if (nextSuggestions.length === 0) {
+        nextDeckGrid.innerHTML = `<p class="hint-text">Không có gợi ý học phần tiếp theo. Bạn đã hoàn thành hết các học phần trong topic hiện tại!</p>`;
+      } else {
+        nextSuggestions.slice(0, 4).forEach(d => {
+          nextDeckGrid.appendChild(createDeckCardElement(d, false));
+        });
+      }
+
+      // 3. REMEMBER
+      renderRememberSection();
+    }
+
+    function renderRememberSection() {
+      rememberDeckGrid.innerHTML = "";
+      const selectedDays = parseInt(rememberIntervalSelect.value, 10) || 1;
+      const targetTimeMs = selectedDays * 24 * 60 * 60 * 1000;
+      const currentTime = Date.now();
+
+      const rememberDecks = decks.filter(d => {
+        if (!d.lastStudiedAt) return false;
+        return (currentTime - d.lastStudiedAt) >= targetTimeMs;
+      });
+
+      if (rememberDecks.length === 0) {
+        rememberDeckGrid.innerHTML = `<p class="hint-text">Không có học phần nào đến hạn ôn tập (${selectedDays} ngày trước). Tuyệt vời!</p>`;
+      } else {
+        rememberDecks.forEach(d => {
+          rememberDeckGrid.appendChild(createDeckCardElement(d, false));
+        });
+      }
+    }
+
+    rememberIntervalSelect.addEventListener("change", renderRememberSection);
+
+    // --- 9. RENDER GIAO DIỆN BÊN TRONG THƯ MỤC CỤ THỂ ---
     function renderCurrentFolderView() {
       renderBreadcrumb();
-
-      const isRoot = currentFolderId === null;
-      createFolderHeading.textContent = isRoot ? "📁 Tạo Thư Mục" : "📁 Tạo Thư Mục Con";
-      folderSectionTitle.textContent = isRoot ? "📁 Thư mục chính" : "📁 Thư mục con";
-      deckSectionTitle.textContent = isRoot ? "📄 Học phần tự do (Chưa phân loại)" : "📄 Học phần trong thư mục này";
+      renderSidebarFolders();
 
       // Render Thư mục con
       currentFolderGrid.innerHTML = "";
@@ -1023,7 +1492,7 @@
 
           cardDiv.querySelector(".delete-btn").addEventListener("click", (e) => {
             e.stopPropagation();
-            if (confirm(`Bạn có chắc muốn xóa thư mục "${f.name}"? Các mục con sẽ được đưa ra cấp ngoài.`)) {
+            if (confirm(`Bạn có chắc muốn xóa thư mục "${f.name}"? Các mục con sẽ được chuyển ra cấp ngoài.`)) {
               folders.forEach(sub => { if (sub.parentId === f.id) sub.parentId = currentFolderId; });
               decks.forEach(d => { if (d.folderId === f.id) d.folderId = currentFolderId; });
               folders = folders.filter(item => item.id !== f.id);
@@ -1040,15 +1509,15 @@
         });
       }
 
-      // Render Học phần
+      // Render Học phần: Truyền cờ isRecentContext = false
       currentDeckGrid.innerHTML = "";
       const currentDecks = decks.filter(d => d.folderId === currentFolderId);
 
       if (currentDecks.length === 0) {
-        currentDeckGrid.innerHTML = `<p class="hint-text">Không có học phần nào ở cấp này.</p>`;
+        currentDeckGrid.innerHTML = `<p class="hint-text">Không có học phần nào trong thư mục này. Hãy tạo ở khung bên trên!</p>`;
       } else {
         currentDecks.forEach(d => {
-          currentDeckGrid.appendChild(createDeckCardElement(d));
+          currentDeckGrid.appendChild(createDeckCardElement(d, false));
         });
       }
     }
@@ -1063,16 +1532,19 @@
       return optionsHtml;
     }
 
-    function createDeckCardElement(deckItem) {
+    // Tạo thẻ học phần kèm logic phân biệt nút xóa ở Recent vs Thư mục
+    function createDeckCardElement(deckItem, isRecentContext = false) {
       const div = document.createElement("div");
       div.className = `deck-card ${deckItem.completed ? 'completed-deck' : ''}`;
 
-      let treeOptions = `<option value="" ${!deckItem.folderId ? "selected" : ""}>🏠 Trang chủ (Chưa phân loại)</option>`;
+      let treeOptions = `<option value="" ${!deckItem.folderId ? "selected" : ""}>🏠 Chưa phân loại</option>`;
       treeOptions += buildFolderOptionsTree(null, "");
+
+      const deleteBtnTitle = isRecentContext ? "Xóa khỏi danh sách gần đây" : "Xóa học phần này";
 
       div.innerHTML = `
         <div>
-          <button class="delete-btn" title="Xóa học phần">&times;</button>
+          <button class="delete-btn" title="${deleteBtnTitle}">&times;</button>
           <div class="deck-header-row">
             <input type="checkbox" class="deck-checkbox" title="Đánh dấu đã học xong" ${deckItem.completed ? 'checked' : ''}>
             <h3>${deckItem.name}</h3>
@@ -1094,16 +1566,34 @@
       checkbox.addEventListener("click", (e) => e.stopPropagation());
       checkbox.addEventListener("change", (e) => {
         deckItem.completed = e.target.checked;
+        if (deckItem.completed) {
+          deckItem.lastStudiedAt = Date.now();
+        }
         saveData();
         div.classList.toggle("completed-deck", deckItem.completed);
+        if (currentFolderId === null) renderHomeScreenHub();
       });
 
+      // Xử lý nút xóa dấu x
       div.querySelector(".delete-btn").addEventListener("click", (e) => {
         e.stopPropagation();
-        if (confirm(`Bạn có chắc muốn xóa học phần "${deckItem.name}"?`)) {
-          decks = decks.filter(item => item.id !== deckItem.id);
+
+        if (isRecentContext) {
+          // Chỉ xóa khỏi danh sách Recent (xóa mốc thời gian học)
+          deckItem.lastStudiedAt = null;
           saveData();
-          renderCurrentFolderView();
+          renderHomeScreenHub();
+        } else {
+          // Xóa hoàn toàn học phần trong Thư mục
+          if (confirm(`Bạn có chắc muốn xóa học phần "${deckItem.name}"?`)) {
+            decks = decks.filter(item => item.id !== deckItem.id);
+            saveData();
+            if (currentFolderId === null) {
+              renderHomeScreenHub();
+            } else {
+              renderCurrentFolderView();
+            }
+          }
         }
       });
 
@@ -1111,40 +1601,52 @@
       selectElem.addEventListener("change", (e) => {
         deckItem.folderId = e.target.value || null;
         saveData();
-        renderCurrentFolderView();
+        if (currentFolderId === null) {
+          renderHomeScreenHub();
+        } else {
+          renderCurrentFolderView();
+        }
       });
 
       div.addEventListener("click", () => openDeck(deckItem.id));
       return div;
     }
 
-    createFolderBtn.addEventListener("click", () => {
-      const name = newFolderName.value.trim();
-      if (!name) return alert("Vui lòng nhập tên thư mục!");
-      folders.push({ id: "folder_" + Date.now(), parentId: currentFolderId, name: name });
-      saveData();
-      newFolderName.value = "";
-      renderCurrentFolderView();
-    });
-
     createDeckBtn.addEventListener("click", () => {
       const name = newDeckName.value.trim();
       if (!name) return alert("Vui lòng nhập tên học phần!");
-      decks.push({ id: "deck_" + Date.now(), folderId: currentFolderId, name: name, completed: false, cards: [] });
+      decks.push({
+        id: "deck_" + Date.now(),
+        folderId: currentFolderId,
+        name: name,
+        completed: false,
+        lastStudiedAt: null,
+        cards: []
+      });
       saveData();
       newDeckName.value = "";
       renderCurrentFolderView();
     });
 
-    // --- 7. FLASHCARD & TÁCH GIỚI HẠN TỪ ---
+    // --- 10. FLASHCARD & COLLAPSIBLE FORM ---
     function openDeck(id) {
       currentDeckId = id;
       currentCardIndex = 0;
       const curDeck = decks.find(d => d.id === currentDeckId);
+      
+      curDeck.lastStudiedAt = Date.now();
+      saveData();
+
+      bulkAddBox.classList.remove("is-collapsed");
+
       currentDeckTitle.textContent = curDeck.name;
       renderCard();
       showScreen(deckDetailScreen);
     }
+
+    bulkToggleHeader.addEventListener("click", () => {
+      bulkAddBox.classList.toggle("is-collapsed");
+    });
 
     function renderCard() {
       card.classList.remove("is-flipped");
@@ -1153,8 +1655,11 @@
         frontText.textContent = "Học phần chưa có thẻ!";
         backText.textContent = "Hãy thêm danh sách từ ở khung bên dưới.";
         counter.textContent = "0 / 0";
+        frontAudioBtn.classList.add("hidden");
         return;
       }
+
+      frontAudioBtn.classList.remove("hidden");
 
       if (currentCardIndex >= curDeck.cards.length) currentCardIndex = 0;
       if (currentCardIndex < 0) currentCardIndex = curDeck.cards.length - 1;
@@ -1163,6 +1668,14 @@
       backText.textContent = curDeck.cards[currentCardIndex].def;
       counter.textContent = `${currentCardIndex + 1} / ${curDeck.cards.length}`;
     }
+
+    frontAudioBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const curDeck = decks.find(d => d.id === currentDeckId);
+      if (curDeck && curDeck.cards.length > 0) {
+        speakText(curDeck.cards[currentCardIndex].term);
+      }
+    });
 
     scene.addEventListener("click", () => {
       const curDeck = decks.find(d => d.id === currentDeckId);
@@ -1254,6 +1767,7 @@
           folderId: curDeck.folderId,
           name: `${baseName}.${index + 1}`,
           completed: false,
+          lastStudiedAt: null,
           cards: chunks[index]
         };
         decks.push(newDeckObj);
@@ -1268,26 +1782,19 @@
       alert(`Đã chia ${parsedCards.length} từ thành ${chunks.length} học phần (.1, .2...)!`);
     });
 
-    // --- 8. LOGIC KIỂM TRA (GÕ TIẾNG VIỆT, GÕ TIẾNG ANH & TRẮC NGHIỆM) ---
-    startTypingTestBtn.addEventListener("click", () => {
-      startTestingFlow("TYPING");
-    });
-
-    startReverseTypingTestBtn.addEventListener("click", () => {
-      startTestingFlow("REVERSE_TYPING");
-    });
-
-    startMcqTestBtn.addEventListener("click", () => {
-      startTestingFlow("MCQ");
-    });
+    // --- 11. LOGIC KIỂM TRA ---
+    startTypingTestBtn.addEventListener("click", () => startTestingFlow("TYPING"));
+    startReverseTypingTestBtn.addEventListener("click", () => startTestingFlow("REVERSE_TYPING"));
+    startMcqTestBtn.addEventListener("click", () => startTestingFlow("MCQ"));
 
     function startTestingFlow(mode) {
       const curDeck = decks.find(d => d.id === currentDeckId);
-      if (!curDeck || curDeck.cards.length === 0) {
-        return alert("Vui lòng thêm ít nhất 1 thẻ để bắt đầu kiểm tra!");
-      }
+      if (!curDeck || curDeck.cards.length === 0) return alert("Vui lòng thêm ít nhất 1 thẻ để bắt đầu kiểm tra!");
+      
+      curDeck.lastStudiedAt = Date.now();
+      saveData();
+
       testMode = mode;
-      // Tự động xáo trộn vị trí xuất hiện của các từ
       const randomizedDeck = shuffleArray(curDeck.cards);
       initTest(randomizedDeck, curDeck.name);
     }
@@ -1317,21 +1824,26 @@
       testScoreTracker.textContent = `Điểm: ${testScore}`;
 
       if (testMode === "TYPING") {
-        // Gõ Tiếng Việt: Đề bài là Tiếng Anh
         testPromptText.textContent = currentItem.term;
         testAnswerInput.placeholder = "Nhập nghĩa Tiếng Việt...";
+        testAudioBtn.classList.remove("hidden");
         setupTypingInput();
       } else if (testMode === "REVERSE_TYPING") {
-        // Gõ Tiếng Anh: Đề bài là Tiếng Việt
         testPromptText.textContent = currentItem.def;
         testAnswerInput.placeholder = "Nhập từ Tiếng Anh tương ứng...";
+        testAudioBtn.classList.add("hidden");
         setupTypingInput();
       } else {
-        // Trắc nghiệm
         testPromptText.textContent = currentItem.term;
+        testAudioBtn.classList.remove("hidden");
         renderMcqOptions(currentItem);
       }
     }
+
+    testAudioBtn.addEventListener("click", () => {
+      const currentItem = testDeck[testIndex];
+      speakText(currentItem.term);
+    });
 
     function setupTypingInput() {
       feedbackBox.classList.add("hidden");
@@ -1344,23 +1856,17 @@
 
     function renderMcqOptions(currentItem) {
       mcqOptionsGrid.innerHTML = "";
-
       const allDefs = [];
       decks.forEach(d => {
         d.cards.forEach(c => {
-          if (c.def !== currentItem.def && !allDefs.includes(c.def)) {
-            allDefs.push(c.def);
-          }
+          if (c.def !== currentItem.def && !allDefs.includes(c.def)) allDefs.push(c.def);
         });
       });
 
       const wrongChoices = shuffleArray(allDefs).slice(0, 3);
-      while (wrongChoices.length < 3) {
-        wrongChoices.push(`(Đáp án khác ${wrongChoices.length + 1})`);
-      }
+      while (wrongChoices.length < 3) wrongChoices.push(`(Đáp án khác ${wrongChoices.length + 1})`);
 
       const fourOptions = shuffleArray([currentItem.def, ...wrongChoices]);
-
       fourOptions.forEach(opt => {
         const btn = document.createElement("button");
         btn.className = "mcq-btn";
@@ -1378,15 +1884,12 @@
           } else {
             btn.classList.add("mcq-incorrect");
             allButtons.forEach(b => {
-              if (b.textContent === currentItem.def) {
-                b.classList.add("mcq-correct");
-              }
+              if (b.textContent === currentItem.def) b.classList.add("mcq-correct");
             });
             needReviewCards.push(currentItem);
             setTimeout(() => nextTestQuestion(), 1400);
           }
         });
-
         mcqOptionsGrid.appendChild(btn);
       });
     }
@@ -1398,8 +1901,6 @@
     function handleCheckTypingAnswer() {
       const userAns = testAnswerInput.value.trim();
       const currentItem = testDeck[testIndex];
-      
-      // Xác định đáp án đúng tùy theo chiều kiểm tra
       const correctAns = (testMode === "REVERSE_TYPING") ? currentItem.term : currentItem.def;
 
       if (!userAns) return alert("Vui lòng nhập câu trả lời của bạn!");
@@ -1440,7 +1941,6 @@
     acceptCloseBtn.addEventListener("click", handleAcceptRelative);
     markRetryBtn.addEventListener("click", handleMarkNeedReview);
 
-    // Lắng nghe phím tắt Q và E toàn cục
     window.addEventListener("keydown", (e) => {
       if ((testMode === "TYPING" || testMode === "REVERSE_TYPING") && !feedbackBox.classList.contains("hidden")) {
         const key = e.key.toLowerCase();
@@ -1468,6 +1968,13 @@
       finalScore.textContent = `${testScore} / ${testDeck.length}`;
       const percentage = Math.round((testScore / testDeck.length) * 100);
       
+      const curDeck = decks.find(d => d.id === currentDeckId);
+      if (curDeck && percentage >= 80) {
+        curDeck.completed = true;
+      }
+      curDeck.lastStudiedAt = Date.now();
+      saveData();
+
       if (percentage === 100) {
         resultSummary.textContent = "Tuyệt vời! Bạn đã hoàn thành chính xác 100% câu hỏi.";
         retryFailedBtn.classList.add("hidden");
@@ -1491,9 +1998,9 @@
       if (confirm("Thoát bài kiểm tra?")) openDeck(currentDeckId);
     });
 
-    // --- 9. KHỞI CHẠY LẦN ĐẦU ---
-    renderCurrentFolderView();
-    showScreen(mainFolderScreen);
+    // --- 12. KHỞI CHẠY LẦN ĐẦU ---
+    renderHomeScreenHub();
+    showScreen(homeScreenHub);
   </script>
 </body>
 </html>
