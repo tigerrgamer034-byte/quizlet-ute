@@ -403,7 +403,7 @@
       gap: 8px;
     }
 
-    /* Subfolder header with plus button */
+    /* Header thư mục con có nút + */
     .subfolder-header-row {
       display: flex;
       align-items: center;
@@ -1152,7 +1152,7 @@
         </div>
 
         <!-- Tiêu đề Thư mục con kèm nút '+' tạo nhanh -->
-        <section>
+        <section style="margin-bottom: 24px;">
           <div class="subfolder-header-row">
             <div class="subfolder-title-wrap">
               <h3 class="section-title" style="margin-bottom: 0;">📁 Thư mục con</h3>
@@ -1168,6 +1168,14 @@
           </div>
 
           <div class="grid-container" id="currentFolderGrid"></div>
+        </section>
+
+        <!-- Khôi phục hiển thị Học phần trong Thư mục này -->
+        <section>
+          <div class="section-title">
+            <span>📄 Học phần trong thư mục này</span>
+          </div>
+          <div class="grid-container" id="currentDeckGrid"></div>
         </section>
       </div>
 
@@ -1414,6 +1422,7 @@
     const newDeckName = document.getElementById("newDeckName");
     const createDeckBtn = document.getElementById("createDeckBtn");
     const currentFolderGrid = document.getElementById("currentFolderGrid");
+    const currentDeckGrid = document.getElementById("currentDeckGrid");
 
     // Subfolder Add Elements
     const openAddSubfolderBtn = document.getElementById("openAddSubfolderBtn");
@@ -1497,7 +1506,6 @@
       screen.classList.remove("hidden");
     }
 
-    // Xóa thư mục an toàn
     function deleteFolderById(folderId) {
       const f = folders.find(item => item.id === folderId);
       if (!f) return;
@@ -1649,7 +1657,7 @@
 
     // --- 8. RENDER TRANG CHỦ HUB ---
     function renderHomeScreenHub() {
-      renderBreadcrumb();
+      breadcrumbNav.innerHTML = `<span class="breadcrumb-current">🏠 Trang chủ</span>`;
       renderSidebarFolders();
 
       // 1. RECENT
@@ -1711,16 +1719,15 @@
 
     rememberIntervalSelect.addEventListener("change", renderRememberSection);
 
-    // --- 9. RENDER GIAO DIỆN BÊN TRONG THƯ MỤC CỤ THỂ ---
+    // --- 9. RENDER GIAO DIỆN BÊN TRONG THƯ MỤC CỤ THỂ (HIỂN THỊ CẢ THƯ MỤC CON VÀ HỌC PHẦN) ---
     function renderCurrentFolderView() {
       renderBreadcrumb();
       renderSidebarFolders();
 
-      // Đóng khung nhập thư mục con nếu đang mở
       inlineAddSubfolderBox.classList.add("hidden");
       newSubfolderNameInput.value = "";
 
-      // Render Thư mục con
+      // 1. Render Thư mục con
       currentFolderGrid.innerHTML = "";
       const subFolders = folders.filter(f => f.parentId === currentFolderId);
 
@@ -1742,7 +1749,6 @@
             </div>
           `;
 
-          // Xóa thư mục con khi bấm dấu x
           cardDiv.querySelector(".delete-btn").addEventListener("click", (e) => {
             e.stopPropagation();
             deleteFolderById(f.id);
@@ -1755,9 +1761,20 @@
           currentFolderGrid.appendChild(cardDiv);
         });
       }
+
+      // 2. Render Học phần trong thư mục này
+      currentDeckGrid.innerHTML = "";
+      const currentDecks = decks.filter(d => d.folderId === currentFolderId);
+
+      if (currentDecks.length === 0) {
+        currentDeckGrid.innerHTML = `<p class="hint-text">Chưa có học phần nào trong thư mục này. Hãy nhập tên ở khung trên và bấm "Tạo" nhé!</p>`;
+      } else {
+        currentDecks.forEach(d => {
+          currentDeckGrid.appendChild(createDeckCardElement(d, false));
+        });
+      }
     }
 
-    // Sự kiện mở thanh nhập thư mục con qua nút '+'
     openAddSubfolderBtn.addEventListener("click", () => {
       inlineAddSubfolderBox.classList.toggle("hidden");
       if (!inlineAddSubfolderBox.classList.contains("hidden")) {
@@ -1765,7 +1782,6 @@
       }
     });
 
-    // Nút OK tạo thư mục con
     function handleConfirmAddSubfolder() {
       const name = newSubfolderNameInput.value.trim();
       if (!name) return alert("Vui lòng nhập tên thư mục con!");
@@ -1784,7 +1800,6 @@
       if (e.key === "Enter") handleConfirmAddSubfolder();
     });
 
-    // Nút Hủy
     cancelAddSubfolderBtn.addEventListener("click", () => {
       inlineAddSubfolderBox.classList.add("hidden");
       newSubfolderNameInput.value = "";
