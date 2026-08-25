@@ -143,6 +143,7 @@
       background: transparent;
       width: 100%;
       text-align: left;
+      position: relative;
     }
 
     .menu-item:hover {
@@ -153,6 +154,39 @@
     .menu-item.active {
       background-color: var(--sidebar-active);
       color: var(--sidebar-text-active);
+    }
+
+    .sidebar-folder-row {
+      display: flex;
+      align-items: center;
+      position: relative;
+    }
+
+    .sidebar-del-btn {
+      position: absolute;
+      right: 8px;
+      background: none;
+      border: none;
+      color: #94a3b8;
+      font-size: 1.2rem;
+      cursor: pointer;
+      display: none;
+      padding: 2px 6px;
+      border-radius: 4px;
+      line-height: 1;
+    }
+
+    .sidebar-folder-row:hover .sidebar-del-btn {
+      display: block;
+    }
+
+    .sidebar-del-btn:hover {
+      color: var(--danger);
+      background: rgba(239, 68, 68, 0.15);
+    }
+
+    .sidebar.collapsed .sidebar-del-btn {
+      display: none !important;
     }
 
     .menu-icon {
@@ -367,6 +401,54 @@
       display: flex;
       align-items: center;
       gap: 8px;
+    }
+
+    /* Subfolder header with plus button */
+    .subfolder-header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .subfolder-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .add-subfolder-icon-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: var(--primary-light);
+      border: 1px solid #c7d2fe;
+      color: var(--primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.15rem;
+      font-weight: bold;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .add-subfolder-icon-btn:hover {
+      background: var(--primary);
+      color: white;
+      transform: scale(1.08);
+    }
+
+    .inline-add-subfolder-box {
+      background: white;
+      padding: 14px 18px;
+      border-radius: var(--radius-md);
+      border: 1.5px solid var(--border-focus);
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
     }
 
     /* Collapsible Box */
@@ -1010,6 +1092,7 @@
       <div class="sidebar-divider"></div>
       <div class="sidebar-section-title">Thư mục của bạn</div>
 
+      <!-- Danh sách thư mục có nút xóa dấu x khi hover -->
       <div id="sidebarFolderList"></div>
 
       <button class="menu-item" id="sidebarNewFolderBtn" style="color: #818cf8;">
@@ -1059,6 +1142,7 @@
 
       <!-- ================= MÀN HÌNH 2: BÊN TRONG THƯ MỤC ================= -->
       <div id="insideFolderScreen" class="screen hidden">
+        <!-- Khung Tạo Học Phần -->
         <div class="form-box" style="margin-bottom: 24px;">
           <h3>📚 Tạo Học Phần Trong Thư Mục Này</h3>
           <div class="input-group">
@@ -1067,16 +1151,23 @@
           </div>
         </div>
 
-        <section style="margin-bottom: 24px;">
-          <h3 class="section-title">📁 Thư mục con</h3>
-          <div class="grid-container" id="currentFolderGrid"></div>
-        </section>
-
+        <!-- Tiêu đề Thư mục con kèm nút '+' tạo nhanh -->
         <section>
-          <div class="section-title">
-            <span>📄 Học phần</span>
+          <div class="subfolder-header-row">
+            <div class="subfolder-title-wrap">
+              <h3 class="section-title" style="margin-bottom: 0;">📁 Thư mục con</h3>
+              <button class="add-subfolder-icon-btn" id="openAddSubfolderBtn" title="Tạo thư mục con">+</button>
+            </div>
           </div>
-          <div class="grid-container" id="currentDeckGrid"></div>
+
+          <!-- Khung nhập tên thư mục con (ẩn/hiện khi bấm '+') -->
+          <div class="inline-add-subfolder-box hidden" id="inlineAddSubfolderBox">
+            <input type="text" id="newSubfolderNameInput" placeholder="Nhập tên thư mục con...">
+            <button class="btn btn-success" id="confirmAddSubfolderBtn" style="padding: 8px 16px;">OK</button>
+            <button class="btn btn-secondary" id="cancelAddSubfolderBtn" style="padding: 8px 14px;">Hủy</button>
+          </div>
+
+          <div class="grid-container" id="currentFolderGrid"></div>
         </section>
       </div>
 
@@ -1196,7 +1287,6 @@
         <div class="action-bar">
           <h2 style="font-size: 1.3rem; font-weight: 800;">🧩 Ghép thẻ: <span id="matchDeckTitle" style="color: var(--match-color);"></span></h2>
           <div style="display: flex; align-items: center; gap: 14px;">
-            <!-- Hiển thị Đợt hiện tại -->
             <span style="font-size: 1rem; font-weight: 700; color: var(--text-sub);" id="matchRoundTracker">Đợt 1/1</span>
             <span style="font-size: 1.15rem; font-weight: 800; color: var(--match-color);" id="matchTimer">⏱️ 0.0s</span>
             <button class="btn btn-secondary" id="exitMatchBtn">Thoát</button>
@@ -1291,8 +1381,7 @@
     let testScore = 0;
     let needReviewCards = [];
 
-    // Trạng thái cho Match Game nhiều đợt
-    let allMatchCards = [];
+    // Match Game State
     let matchBatches = [];
     let currentMatchRound = 0;
     let firstSelectedCard = null;
@@ -1325,7 +1414,13 @@
     const newDeckName = document.getElementById("newDeckName");
     const createDeckBtn = document.getElementById("createDeckBtn");
     const currentFolderGrid = document.getElementById("currentFolderGrid");
-    const currentDeckGrid = document.getElementById("currentDeckGrid");
+
+    // Subfolder Add Elements
+    const openAddSubfolderBtn = document.getElementById("openAddSubfolderBtn");
+    const inlineAddSubfolderBox = document.getElementById("inlineAddSubfolderBox");
+    const newSubfolderNameInput = document.getElementById("newSubfolderNameInput");
+    const confirmAddSubfolderBtn = document.getElementById("confirmAddSubfolderBtn");
+    const cancelAddSubfolderBtn = document.getElementById("cancelAddSubfolderBtn");
 
     const currentDeckTitle = document.getElementById("currentDeckTitle");
     const scene = document.getElementById("flashcardScene");
@@ -1375,7 +1470,6 @@
     const retryFailedBtn = document.getElementById("retryFailedBtn");
     const finishTestBtn = document.getElementById("finishTestBtn");
 
-    // Match Elements
     const matchDeckTitle = document.getElementById("matchDeckTitle");
     const matchRoundTracker = document.getElementById("matchRoundTracker");
     const matchTimer = document.getElementById("matchTimer");
@@ -1403,6 +1497,37 @@
       screen.classList.remove("hidden");
     }
 
+    // Xóa thư mục an toàn
+    function deleteFolderById(folderId) {
+      const f = folders.find(item => item.id === folderId);
+      if (!f) return;
+
+      if (confirm(`Bạn có chắc muốn xóa thư mục "${f.name}"? Các mục con sẽ được đưa ra ngoài.`)) {
+        folders.forEach(sub => { if (sub.parentId === f.id) sub.parentId = f.parentId; });
+        decks.forEach(d => { if (d.folderId === f.id) d.folderId = f.parentId; });
+        folders = folders.filter(item => item.id !== f.id);
+        
+        saveData();
+
+        if (currentFolderId === f.id) {
+          currentFolderId = f.parentId;
+          if (currentFolderId === null) {
+            renderHomeScreenHub();
+            showScreen(homeScreenHub);
+          } else {
+            renderCurrentFolderView();
+            showScreen(insideFolderScreen);
+          }
+        } else {
+          if (currentFolderId === null) {
+            renderHomeScreenHub();
+          } else {
+            renderCurrentFolderView();
+          }
+        }
+      }
+    }
+
     // --- 6. LOGIC SIDEBAR ---
     sidebarToggleBtn.addEventListener("click", () => {
       sidebar.classList.toggle("collapsed");
@@ -1411,6 +1536,9 @@
     function renderSidebarFolders() {
       sidebarFolderList.innerHTML = "";
       folders.filter(f => f.parentId === null).forEach(folder => {
+        const row = document.createElement("div");
+        row.className = "sidebar-folder-row";
+
         const btn = document.createElement("button");
         btn.className = `menu-item ${currentFolderId === folder.id ? "active" : ""}`;
         btn.title = folder.name;
@@ -1423,7 +1551,19 @@
           renderCurrentFolderView();
           showScreen(insideFolderScreen);
         });
-        sidebarFolderList.appendChild(btn);
+
+        const delBtn = document.createElement("button");
+        delBtn.className = "sidebar-del-btn";
+        delBtn.title = "Xóa thư mục";
+        delBtn.innerHTML = "&times;";
+        delBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          deleteFolderById(folder.id);
+        });
+
+        row.appendChild(btn);
+        row.appendChild(delBtn);
+        sidebarFolderList.appendChild(row);
       });
     }
 
@@ -1576,6 +1716,10 @@
       renderBreadcrumb();
       renderSidebarFolders();
 
+      // Đóng khung nhập thư mục con nếu đang mở
+      inlineAddSubfolderBox.classList.add("hidden");
+      newSubfolderNameInput.value = "";
+
       // Render Thư mục con
       currentFolderGrid.innerHTML = "";
       const subFolders = folders.filter(f => f.parentId === currentFolderId);
@@ -1598,15 +1742,10 @@
             </div>
           `;
 
+          // Xóa thư mục con khi bấm dấu x
           cardDiv.querySelector(".delete-btn").addEventListener("click", (e) => {
             e.stopPropagation();
-            if (confirm(`Bạn có chắc muốn xóa thư mục "${f.name}"? Các mục con sẽ được chuyển ra cấp ngoài.`)) {
-              folders.forEach(sub => { if (sub.parentId === f.id) sub.parentId = currentFolderId; });
-              decks.forEach(d => { if (d.folderId === f.id) d.folderId = currentFolderId; });
-              folders = folders.filter(item => item.id !== f.id);
-              saveData();
-              renderCurrentFolderView();
-            }
+            deleteFolderById(f.id);
           });
 
           cardDiv.addEventListener("click", () => {
@@ -1616,19 +1755,40 @@
           currentFolderGrid.appendChild(cardDiv);
         });
       }
-
-      // Render Học phần
-      currentDeckGrid.innerHTML = "";
-      const currentDecks = decks.filter(d => d.folderId === currentFolderId);
-
-      if (currentDecks.length === 0) {
-        currentDeckGrid.innerHTML = `<p class="hint-text">Không có học phần nào trong thư mục này. Hãy tạo ở khung bên trên!</p>`;
-      } else {
-        currentDecks.forEach(d => {
-          currentDeckGrid.appendChild(createDeckCardElement(d, false));
-        });
-      }
     }
+
+    // Sự kiện mở thanh nhập thư mục con qua nút '+'
+    openAddSubfolderBtn.addEventListener("click", () => {
+      inlineAddSubfolderBox.classList.toggle("hidden");
+      if (!inlineAddSubfolderBox.classList.contains("hidden")) {
+        newSubfolderNameInput.focus();
+      }
+    });
+
+    // Nút OK tạo thư mục con
+    function handleConfirmAddSubfolder() {
+      const name = newSubfolderNameInput.value.trim();
+      if (!name) return alert("Vui lòng nhập tên thư mục con!");
+
+      folders.push({
+        id: "folder_" + Date.now(),
+        parentId: currentFolderId,
+        name: name
+      });
+      saveData();
+      renderCurrentFolderView();
+    }
+
+    confirmAddSubfolderBtn.addEventListener("click", handleConfirmAddSubfolder);
+    newSubfolderNameInput.addEventListener("keypress", (e) => {
+      if (e.key === "Enter") handleConfirmAddSubfolder();
+    });
+
+    // Nút Hủy
+    cancelAddSubfolderBtn.addEventListener("click", () => {
+      inlineAddSubfolderBox.classList.add("hidden");
+      newSubfolderNameInput.value = "";
+    });
 
     function buildFolderOptionsTree(parentId = null, prefix = "") {
       let optionsHtml = "";
@@ -1718,17 +1878,20 @@
     createDeckBtn.addEventListener("click", () => {
       const name = newDeckName.value.trim();
       if (!name) return alert("Vui lòng nhập tên học phần!");
-      decks.push({
+      
+      const newDeck = {
         id: "deck_" + Date.now(),
         folderId: currentFolderId,
         name: name,
         completed: false,
-        lastStudiedAt: null,
+        lastStudiedAt: Date.now(),
         cards: []
-      });
+      };
+      
+      decks.push(newDeck);
       saveData();
       newDeckName.value = "";
-      renderCurrentFolderView();
+      openDeck(newDeck.id);
     });
 
     // --- 10. FLASHCARD & COLLAPSIBLE FORM ---
@@ -1885,7 +2048,7 @@
       alert(`Đã chia ${parsedCards.length} từ thành ${chunks.length} học phần (.1, .2...)!`);
     });
 
-    // --- 11. LOGIC MATCH GAME NHIỀU ĐỢT (MULTI-ROUND MATCH GAME) ---
+    // --- 11. LOGIC MATCH GAME NHIỀU ĐỢT ---
     startMatchBtn.addEventListener("click", () => {
       const curDeck = decks.find(d => d.id === currentDeckId);
       if (!curDeck || curDeck.cards.length < 2) {
@@ -1902,7 +2065,6 @@
     function initMultiRoundMatch(deckCards) {
       clearInterval(matchTimerInterval);
       
-      // Xáo trộn toàn bộ từ vựng và chia thành từng đợt (mỗi đợt 6 từ)
       const allShuffled = shuffleArray(deckCards);
       matchBatches = [];
       const batchSize = 6;
@@ -1912,7 +2074,6 @@
 
       currentMatchRound = 0;
 
-      // Khởi động đồng hồ bấm giờ xuyên suốt tất cả các đợt
       matchStartTime = Date.now();
       matchTimer.textContent = "⏱️ 0.0s";
       matchTimerInterval = setInterval(() => {
@@ -1933,7 +2094,6 @@
 
       matchRoundTracker.textContent = `Đợt ${roundIndex + 1} / ${matchBatches.length}`;
 
-      // Tạo các cặp thẻ (terms + defs) cho đợt hiện tại
       const items = [];
       currentCardsBatch.forEach((c, idx) => {
         items.push({ id: idx, type: 'term', text: c.term });
@@ -1967,7 +2127,6 @@
       } else {
         secondSelectedCard = { element, item };
 
-        // Kiểm tra đúng cặp
         if (firstSelectedCard.item.id === secondSelectedCard.item.id && firstSelectedCard.item.type !== secondSelectedCard.item.type) {
           setTimeout(() => {
             firstSelectedCard.element.classList.add("matched");
@@ -1976,22 +2135,18 @@
             secondSelectedCard = null;
             matchedPairsInRound++;
 
-            // Khi ghép xong toàn bộ thẻ trong đợt này
             if (matchedPairsInRound === totalPairsInCurrentRound) {
               currentMatchRound++;
               if (currentMatchRound < matchBatches.length) {
-                // Sang đợt tiếp theo
                 setTimeout(() => {
                   loadMatchRound(currentMatchRound);
                 }, 300);
               } else {
-                // Đã hoàn thành tất cả các đợt trong học phần
                 finishMultiRoundMatch();
               }
             }
           }, 200);
         } else {
-          // Ghép sai
           setTimeout(() => {
             firstSelectedCard.element.classList.add("wrong");
             secondSelectedCard.element.classList.add("wrong");
@@ -2247,7 +2402,7 @@
       if (confirm("Thoát bài kiểm tra?")) openDeck(currentDeckId);
     });
 
-    // --- 13. KHỞI CHẠY TRANG BAN ĐẦU ---.
+    // --- 13. KHỞI CHẠY TRANG BAN ĐẦU ---
     renderHomeScreenHub();
     showScreen(homeScreenHub);
   </script>
