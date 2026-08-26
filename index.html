@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Quizlet Pro - Học phần, Đồng bộ Đám mây & Hoàn tác</title>
+  <title>Quizlet Pro - Học phần, Hoàn tác & Làm lại</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -56,6 +56,7 @@
       overflow-x: hidden;
     }
 
+    /* Sidebar Layout */
     .sidebar {
       width: 260px;
       background-color: var(--sidebar-bg);
@@ -144,7 +145,7 @@
       position: relative;
     }
 
-    .menu-item:hover {
+    .menu-item:hover:not(:disabled) {
       background-color: var(--sidebar-hover);
       color: white;
     }
@@ -155,8 +156,27 @@
     }
 
     .menu-item:disabled {
-      opacity: 0.4;
+      opacity: 0.35;
       cursor: not-allowed;
+    }
+
+    /* Khối nút Undo / Redo nằm ngang trên Sidebar */
+    .undo-redo-container {
+      display: flex;
+      gap: 4px;
+      width: 100%;
+    }
+
+    .undo-redo-btn {
+      flex: 1;
+      padding: 8px 10px;
+      font-size: 0.85rem;
+      gap: 8px;
+    }
+
+    .sidebar.collapsed .undo-redo-container {
+      flex-direction: column;
+      gap: 6px;
     }
 
     .sidebar-folder-row {
@@ -243,6 +263,7 @@
       gap: 4px;
     }
 
+    /* Main Content Layout */
     .main-wrapper {
       flex: 1;
       display: flex;
@@ -1095,11 +1116,17 @@
         <span class="menu-label">Trang chủ</span>
       </button>
 
-      <!-- Nút Hoàn tác mũi tên quay ngược -->
-      <button class="menu-item" id="undoBtn" title="Hoàn tác hành động gần nhất (Ctrl + Z)" style="color: #f59e0b;" disabled>
-        <span class="menu-icon">↶</span>
-        <span class="menu-label">Hoàn tác</span>
-      </button>
+      <!-- Khối nút Hoàn tác (Undo) và Làm lại (Redo) -->
+      <div class="undo-redo-container">
+        <button class="menu-item undo-redo-btn" id="undoBtn" title="Hoàn tác hành động gần nhất (Ctrl + Z)" style="color: #f59e0b;" disabled>
+          <span class="menu-icon">↶</span>
+          <span class="menu-label">Hoàn tác</span>
+        </button>
+        <button class="menu-item undo-redo-btn" id="redoBtn" title="Làm lại hành động vừa hoàn tác (Ctrl + Y)" style="color: #06b6d4;" disabled>
+          <span class="menu-icon">↷</span>
+          <span class="menu-label">Làm lại</span>
+        </button>
+      </div>
 
       <div class="sidebar-divider"></div>
       <div class="sidebar-section-title">Thư mục của bạn</div>
@@ -1276,7 +1303,7 @@
         </div>
 
         <div class="test-box">
-          <div style="display: justify; justify-content: space-between; font-weight: 700; color: var(--text-sub);">
+          <div style="display: flex; justify-content: space-between; font-weight: 700; color: var(--text-sub);">
             <span id="testProgress">Câu 1 / 10</span>
             <span id="testScoreTracker" style="color: var(--primary);">Điểm: 0</span>
           </div>
@@ -1389,12 +1416,12 @@
       }
     ];
 
-    // ================= 3. TRẠNG THÁI & NGĂN XẾP HOÀN TÁC (UNDO STACK) =================
+    // ================= 3. TRẠNG THÁI & BỘ ĐÔI NGĂN XẾP HOÀN TÁC / LÀM LẠI =================
     let folders = JSON.parse(localStorage.getItem("quizlet_folders")) || defaultFolders;
     let decks = JSON.parse(localStorage.getItem("quizlet_decks")) || defaultDecks;
     
-    // Lưu lịch sử các thao tác để hoàn tác
     let historyStack = [];
+    let redoStack = [];
     const MAX_HISTORY = 20;
 
     let currentFolderId = null; 
@@ -1422,6 +1449,7 @@
     const sidebarFolderList = document.getElementById("sidebarFolderList");
     const navHomeBtn = document.getElementById("navHomeBtn");
     const undoBtn = document.getElementById("undoBtn");
+    const redoBtn = document.getElementById("redoBtn");
     const sidebarNewFolderBtn = document.getElementById("sidebarNewFolderBtn");
     const exportDataBtn = document.getElementById("exportDataBtn");
     const importDataBtn = document.getElementById("importDataBtn");
@@ -1506,8 +1534,7 @@
     const matchGrid = document.getElementById("matchGrid");
     const exitMatchBtn = document.getElementById("exitMatchBtn");
 
-    // ================= 5. HÀM QUẢN LÝ LỊCH SỬ & HOÀN TÁC =================
-    // Lưu ảnh chụp trạng thái trước khi thay đổi dữ liệu
+    // ================= 5. HÀM QUẢN LÝ LỊCH SỬ (UNDO & REDO) =================
     function recordState() {
       historyStack.push({
         folders: JSON.parse(JSON.stringify(folders)),
@@ -1516,16 +1543,26 @@
       if (historyStack.length > MAX_HISTORY) {
         historyStack.shift();
       }
-      updateUndoButtonState();
+      // Khi có hành động mới, xóa ngăn xếp Redo
+      redoStack = [];
+      updateUndoRedoButtonState();
     }
 
-    function updateUndoButtonState() {
+    function updateUndoRedoButtonState() {
       undoBtn.disabled = historyStack.length === 0;
+      redoBtn.disabled = redoStack.length === 0;
     }
 
-    // Thực hiện hoàn tác
+    // 1. Hoàn tác (Undo)
     function performUndo() {
       if (historyStack.length === 0) return;
+      
+      // Lưu trạng thái hiện tại vào Redo Stack trước khi lùi lại
+      redoStack.push({
+        folders: JSON.parse(JSON.stringify(folders)),
+        decks: JSON.parse(JSON.stringify(decks))
+      });
+      
       const previousState = historyStack.pop();
       folders = previousState.folders;
       decks = previousState.decks;
@@ -1533,10 +1570,36 @@
       localStorage.setItem("quizlet_folders", JSON.stringify(folders));
       localStorage.setItem("quizlet_decks", JSON.stringify(decks));
       
-      updateUndoButtonState();
+      updateUndoRedoButtonState();
       syncToCloud();
 
-      // Cập nhật lại màn hình hiện tại
+      refreshCurrentView();
+    }
+
+    // 2. Làm lại (Redo)
+    function performRedo() {
+      if (redoStack.length === 0) return;
+
+      // Lưu trạng thái hiện tại vào Undo Stack trước khi tiến lên
+      historyStack.push({
+        folders: JSON.parse(JSON.stringify(folders)),
+        decks: JSON.parse(JSON.stringify(decks))
+      });
+
+      const nextState = redoStack.pop();
+      folders = nextState.folders;
+      decks = nextState.decks;
+
+      localStorage.setItem("quizlet_folders", JSON.stringify(folders));
+      localStorage.setItem("quizlet_decks", JSON.stringify(decks));
+
+      updateUndoRedoButtonState();
+      syncToCloud();
+
+      refreshCurrentView();
+    }
+
+    function refreshCurrentView() {
       if (!insideFolderScreen.classList.contains("hidden")) {
         renderCurrentFolderView();
       } else if (!deckDetailScreen.classList.contains("hidden")) {
@@ -1547,15 +1610,19 @@
     }
 
     undoBtn.addEventListener("click", performUndo);
+    redoBtn.addEventListener("click", performRedo);
 
-    // Phím tắt Ctrl + Z để hoàn tác
+    // Phím tắt bàn phím: Ctrl + Z (Hoàn tác) & Ctrl + Y / Ctrl + Shift + Z (Làm lại)
     window.addEventListener("keydown", (e) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
-        if (["input", "textarea"].includes(document.activeElement.tagName.toLowerCase())) {
-          return;
-        }
+      if (["input", "textarea"].includes(document.activeElement.tagName.toLowerCase())) {
+        return;
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z" && !e.shiftKey) {
         e.preventDefault();
         performUndo();
+      } else if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === "y" || (e.shiftKey && e.key.toLowerCase() === "z"))) {
+        e.preventDefault();
+        performRedo();
       }
     });
 
@@ -2593,9 +2660,9 @@
     // ================= 14. KHỞI CHẠY =================
     renderHomeScreenHub();
     showScreen(homeScreenHub);
-    updateUndoButtonState();
+    updateUndoRedoButtonState();
 
-    // Tự động tải dữ liệu từ mây
+    // Tự động tải dữ liệu từ đám mây
     fetchFromCloud();
   </script>
 </body>
