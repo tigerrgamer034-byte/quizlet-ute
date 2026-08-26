@@ -204,7 +204,8 @@
 
     .sidebar.collapsed .menu-label,
     .sidebar.collapsed .sidebar-section-title,
-    .sidebar.collapsed .sidebar-divider {
+    .sidebar.collapsed .sidebar-divider,
+    .sidebar.collapsed .auto-save-badge {
       display: none;
     }
 
@@ -221,6 +222,16 @@
       letter-spacing: 1px;
       color: #64748b;
       padding: 8px 14px 4px;
+    }
+
+    .auto-save-badge {
+      font-size: 0.75rem;
+      color: #94a3b8;
+      padding: 6px 14px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 600;
     }
 
     #sidebarFolderList {
@@ -403,7 +414,7 @@
       gap: 8px;
     }
 
-    /* Header thư mục con có nút + */
+    /* Header thư mục con kèm nút + */
     .subfolder-header-row {
       display: flex;
       align-items: center;
@@ -1099,6 +1110,26 @@
         <span class="menu-icon">➕</span>
         <span class="menu-label">Thư mục mới</span>
       </button>
+
+      <div class="sidebar-divider"></div>
+      <div class="sidebar-section-title">Dữ liệu</div>
+
+      <!-- Nút Export & Import JSON thủ công -->
+      <button class="menu-item" id="exportDataBtn" title="Xuất file JSON tải về máy tính để sao lưu">
+        <span class="menu-icon">💾</span>
+        <span class="menu-label">Xuất file tải về</span>
+      </button>
+
+      <button class="menu-item" id="importDataBtn" title="Khôi phục học phần từ file JSON trên máy tính">
+        <span class="menu-icon">📥</span>
+        <span class="menu-label">Khôi phục dữ liệu</span>
+      </button>
+      <input type="file" id="importFileInput" accept=".json" class="hidden">
+
+      <!-- Huy hiệu trạng thái tự động lưu ngầm -->
+      <div class="auto-save-badge" id="autoSaveStatusBadge">
+        <span>🟢</span> <span id="autoSaveStatusText">Đã lưu: Tự động</span>
+      </div>
     </div>
   </aside>
 
@@ -1170,7 +1201,7 @@
           <div class="grid-container" id="currentFolderGrid"></div>
         </section>
 
-        <!-- Khôi phục hiển thị Học phần trong Thư mục này -->
+        <!-- Hiển thị Học phần trong Thư mục này -->
         <section>
           <div class="section-title">
             <span>📄 Học phần trong thư mục này</span>
@@ -1405,6 +1436,10 @@
     const sidebarFolderList = document.getElementById("sidebarFolderList");
     const navHomeBtn = document.getElementById("navHomeBtn");
     const sidebarNewFolderBtn = document.getElementById("sidebarNewFolderBtn");
+    const exportDataBtn = document.getElementById("exportDataBtn");
+    const importDataBtn = document.getElementById("importDataBtn");
+    const importFileInput = document.getElementById("importFileInput");
+    const autoSaveStatusText = document.getElementById("autoSaveStatusText");
 
     const breadcrumbNav = document.getElementById("breadcrumbNav");
     const homeScreenHub = document.getElementById("homeScreenHub");
@@ -1490,6 +1525,11 @@
       localStorage.setItem("quizlet_folders", JSON.stringify(folders));
       localStorage.setItem("quizlet_decks", JSON.stringify(decks));
       renderSidebarFolders();
+      
+      const timeStr = new Date().toLocaleTimeString('vi-VN');
+      if (autoSaveStatusText) {
+        autoSaveStatusText.textContent = `Tự lưu: ${timeStr}`;
+      }
     }
 
     function shuffleArray(array) {
@@ -1536,9 +1576,65 @@
       }
     }
 
-    // --- 6. LOGIC SIDEBAR ---
+    // --- 6. LOGIC SIDEBAR & TỰ ĐỘNG LƯU ---
     sidebarToggleBtn.addEventListener("click", () => {
       sidebar.classList.toggle("collapsed");
+    });
+
+    // Cứ mỗi 2 phút tự động cập nhật và hiển thị mốc thời gian lưu
+    setInterval(() => {
+      saveData();
+    }, 2 * 60 * 1000);
+
+    // Xuất file JSON tải về thủ công
+    exportDataBtn.addEventListener("click", () => {
+      const backupData = {
+        folders: folders,
+        decks: decks,
+        exportedAt: new Date().toISOString()
+      };
+      const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(backupData, null, 2));
+      const downloadAnchor = document.createElement("a");
+      downloadAnchor.setAttribute("href", dataStr);
+      downloadAnchor.setAttribute("download", `quizlet_backup_${new Date().toLocaleDateString('vi-VN').replace(/\//g, '-')}.json`);
+      document.body.appendChild(downloadAnchor);
+      downloadAnchor.click();
+      downloadAnchor.remove();
+    });
+
+    // Mở file input để khôi phục
+    importDataBtn.addEventListener("click", () => {
+      importFileInput.click();
+    });
+
+    // Đọc và khôi phục dữ liệu từ file JSON
+    importFileInput.addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        try {
+          const imported = JSON.parse(event.target.result);
+          if (Array.isArray(imported.folders) && Array.isArray(imported.decks)) {
+            if (confirm("Khôi phục sẽ nạp toàn bộ học phần từ file này. Bạn có muốn tiếp tục?")) {
+              folders = imported.folders;
+              decks = imported.decks;
+              saveData();
+              currentFolderId = null;
+              renderHomeScreenHub();
+              showScreen(homeScreenHub);
+              alert("Khôi phục dữ liệu thành công!");
+            }
+          } else {
+            alert("File JSON không hợp lệ hoặc không đúng cấu trúc ứng dụng!");
+          }
+        } catch (err) {
+          alert("Lỗi khi đọc file: " + err.message);
+        }
+      };
+      reader.readAsText(file);
+      importFileInput.value = "";
     });
 
     function renderSidebarFolders() {
@@ -1719,7 +1815,7 @@
 
     rememberIntervalSelect.addEventListener("change", renderRememberSection);
 
-    // --- 9. RENDER GIAO DIỆN BÊN TRONG THƯ MỤC CỤ THỂ (HIỂN THỊ CẢ THƯ MỤC CON VÀ HỌC PHẦN) ---
+    // --- 9. RENDER GIAO DIỆN BÊN TRONG THƯ MỤC CỤ THỂ ---
     function renderCurrentFolderView() {
       renderBreadcrumb();
       renderSidebarFolders();
