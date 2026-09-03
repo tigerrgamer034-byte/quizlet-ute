@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Quizlet Pro - Học phần, Hoàn tác & Làm lại</title>
+  <title>Quizlet Pro - Học phần, Ghi nhớ & Active Recall</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -56,7 +56,6 @@
       overflow-x: hidden;
     }
 
-    /* Sidebar Layout */
     .sidebar {
       width: 260px;
       background-color: var(--sidebar-bg);
@@ -160,7 +159,6 @@
       cursor: not-allowed;
     }
 
-    /* Khối nút Undo / Redo nằm ngang trên Sidebar */
     .undo-redo-container {
       display: flex;
       gap: 4px;
@@ -263,7 +261,6 @@
       gap: 4px;
     }
 
-    /* Main Content Layout */
     .main-wrapper {
       flex: 1;
       display: flex;
@@ -348,6 +345,21 @@
 
     .btn-match:hover {
       background-color: #db2777;
+    }
+
+    /* Nút Active Recall */
+    .btn-active-recall {
+      background-color: #f1f5f9;
+      color: var(--text-sub);
+      border: 1.5px solid #cbd5e1;
+      font-weight: 700;
+    }
+
+    .btn-active-recall.active-on {
+      background-color: #ede9fe;
+      color: #6366f1;
+      border-color: #818cf8;
+      box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.2);
     }
 
     .hidden {
@@ -1032,6 +1044,30 @@
       font-weight: 700;
     }
 
+    /* Nút mở đáp án khi bật Active Recall */
+    .reveal-mcq-btn {
+      width: 100%;
+      padding: 16px;
+      background-color: #f8fafc;
+      border: 2px dashed #818cf8;
+      border-radius: var(--radius-md);
+      color: #4f46e5;
+      font-size: 1.05rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      transition: all 0.2s;
+    }
+
+    .reveal-mcq-btn:hover {
+      background-color: #eef2ff;
+      border-color: #4f46e5;
+      transform: translateY(-1px);
+    }
+
     .home-section-box {
       background: white;
       padding: 22px;
@@ -1116,13 +1152,12 @@
         <span class="menu-label">Trang chủ</span>
       </button>
 
-      <!-- Khối nút Hoàn tác (Undo) và Làm lại (Redo) -->
       <div class="undo-redo-container">
-        <button class="menu-item undo-redo-btn" id="undoBtn" title="Hoàn tác hành động gần nhất (Ctrl + Z)" style="color: #f59e0b;" disabled>
+        <button class="menu-item undo-redo-btn" id="undoBtn" title="Hoàn tác (Ctrl + Z)" style="color: #f59e0b;" disabled>
           <span class="menu-icon">↶</span>
           <span class="menu-label">Hoàn tác</span>
         </button>
-        <button class="menu-item undo-redo-btn" id="redoBtn" title="Làm lại hành động vừa hoàn tác (Ctrl + Y)" style="color: #06b6d4;" disabled>
+        <button class="menu-item undo-redo-btn" id="redoBtn" title="Làm lại (Ctrl + Y)" style="color: #06b6d4;" disabled>
           <span class="menu-icon">↷</span>
           <span class="menu-label">Làm lại</span>
         </button>
@@ -1299,7 +1334,13 @@
       <div id="testScreen" class="screen hidden">
         <div class="action-bar">
           <h2 style="font-size: 1.3rem; font-weight: 800;">Kiểm tra: <span id="testDeckTitle" style="color: var(--primary);"></span></h2>
-          <button class="btn btn-secondary" id="exitTestBtn">Thoát</button>
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <!-- Nút Active Recall nằm ngay cạnh nút Thoát -->
+            <button class="btn btn-active-recall" id="toggleActiveRecallBtn" title="Bật/Tắt chế độ tự nhớ nghĩa trước khi hiện 4 đáp án">
+              🧠 Active Recall: TẮT
+            </button>
+            <button class="btn btn-secondary" id="exitTestBtn">Thoát</button>
+          </div>
         </div>
 
         <div class="test-box">
@@ -1337,6 +1378,10 @@
           </div>
 
           <div id="mcqArea" class="hidden">
+            <!-- Nút mở 4 đáp án khi bật Active Recall -->
+            <button class="reveal-mcq-btn hidden" id="revealMcqBtn">
+              <span>▼ Xem các lựa chọn đáp án (Active Recall)</span>
+            </button>
             <div class="mcq-options-grid" id="mcqOptionsGrid"></div>
           </div>
         </div>
@@ -1416,7 +1461,7 @@
       }
     ];
 
-    // ================= 3. TRẠNG THÁI & BỘ ĐÔI NGĂN XẾP HOÀN TÁC / LÀM LẠI =================
+    // ================= 3. TRẠNG THÁI & NGĂN XẾP HOÀN TÁC =================
     let folders = JSON.parse(localStorage.getItem("quizlet_folders")) || defaultFolders;
     let decks = JSON.parse(localStorage.getItem("quizlet_decks")) || defaultDecks;
     
@@ -1433,6 +1478,9 @@
     let testIndex = 0;
     let testScore = 0;
     let needReviewCards = [];
+
+    // Trạng thái tính năng Active Recall
+    let isActiveRecallMode = false;
 
     let matchBatches = [];
     let currentMatchRound = 0;
@@ -1506,12 +1554,14 @@
     const startMcqTestBtn = document.getElementById("startMcqTestBtn");
 
     const testDeckTitle = document.getElementById("testDeckTitle");
+    const toggleActiveRecallBtn = document.getElementById("toggleActiveRecallBtn");
     const testProgress = document.getElementById("testProgress");
     const testScoreTracker = document.getElementById("testScoreTracker");
     const testPromptText = document.getElementById("testPromptText");
     const testAudioBtn = document.getElementById("testAudioBtn");
     const typingArea = document.getElementById("typingArea");
     const mcqArea = document.getElementById("mcqArea");
+    const revealMcqBtn = document.getElementById("revealMcqBtn");
     const mcqOptionsGrid = document.getElementById("mcqOptionsGrid");
     const testAnswerInput = document.getElementById("testAnswerInput");
     const submitAnswerBtn = document.getElementById("submitAnswerBtn");
@@ -1543,7 +1593,6 @@
       if (historyStack.length > MAX_HISTORY) {
         historyStack.shift();
       }
-      // Khi có hành động mới, xóa ngăn xếp Redo
       redoStack = [];
       updateUndoRedoButtonState();
     }
@@ -1553,11 +1602,9 @@
       redoBtn.disabled = redoStack.length === 0;
     }
 
-    // 1. Hoàn tác (Undo)
     function performUndo() {
       if (historyStack.length === 0) return;
       
-      // Lưu trạng thái hiện tại vào Redo Stack trước khi lùi lại
       redoStack.push({
         folders: JSON.parse(JSON.stringify(folders)),
         decks: JSON.parse(JSON.stringify(decks))
@@ -1572,15 +1619,12 @@
       
       updateUndoRedoButtonState();
       syncToCloud();
-
       refreshCurrentView();
     }
 
-    // 2. Làm lại (Redo)
     function performRedo() {
       if (redoStack.length === 0) return;
 
-      // Lưu trạng thái hiện tại vào Undo Stack trước khi tiến lên
       historyStack.push({
         folders: JSON.parse(JSON.stringify(folders)),
         decks: JSON.parse(JSON.stringify(decks))
@@ -1595,7 +1639,6 @@
 
       updateUndoRedoButtonState();
       syncToCloud();
-
       refreshCurrentView();
     }
 
@@ -1612,7 +1655,6 @@
     undoBtn.addEventListener("click", performUndo);
     redoBtn.addEventListener("click", performRedo);
 
-    // Phím tắt bàn phím: Ctrl + Z (Hoàn tác) & Ctrl + Y / Ctrl + Shift + Z (Làm lại)
     window.addEventListener("keydown", (e) => {
       if (["input", "textarea"].includes(document.activeElement.tagName.toLowerCase())) {
         return;
@@ -2440,7 +2482,30 @@
       if (confirm("Thoát khỏi trò chơi ghép thẻ?")) openDeck(currentDeckId);
     });
 
-    // ================= 13. LOGIC KIỂM TRA THƯỜNG =================
+    // ================= 13. LOGIC KIỂM TRA THƯỜNG & ACTIVE RECALL =================
+    // Bật/Tắt chế độ Active Recall
+    toggleActiveRecallBtn.addEventListener("click", () => {
+      isActiveRecallMode = !isActiveRecallMode;
+      if (isActiveRecallMode) {
+        toggleActiveRecallBtn.textContent = "🧠 Active Recall: BẬT";
+        toggleActiveRecallBtn.classList.add("active-on");
+      } else {
+        toggleActiveRecallBtn.textContent = "🧠 Active Recall: TẮT";
+        toggleActiveRecallBtn.classList.remove("active-on");
+      }
+
+      // Cập nhật lại giao diện câu hỏi hiện tại nếu đang trong phần trắc nghiệm
+      if (testMode === "MCQ" && testIndex < testDeck.length) {
+        renderTestQuestion();
+      }
+    });
+
+    // Nhấp vào nút mũi tên để xem các đáp án
+    revealMcqBtn.addEventListener("click", () => {
+      revealMcqBtn.classList.add("hidden");
+      mcqOptionsGrid.classList.remove("hidden");
+    });
+
     startTypingTestBtn.addEventListener("click", () => startTestingFlow("TYPING"));
     startReverseTypingTestBtn.addEventListener("click", () => startTestingFlow("REVERSE_TYPING"));
     startMcqTestBtn.addEventListener("click", () => startTestingFlow("MCQ"));
@@ -2465,12 +2530,15 @@
       needReviewCards = [];
       showScreen(testScreen);
 
-      if (testMode === "TYPING" || testMode === "REVERSE_TYPING") {
-        typingArea.classList.remove("hidden");
-        mcqArea.classList.add("hidden");
-      } else {
+      // Chỉ hiển thị nút Active Recall trong chế độ Trắc nghiệm (MCQ)
+      if (testMode === "MCQ") {
+        toggleActiveRecallBtn.classList.remove("hidden");
         typingArea.classList.add("hidden");
         mcqArea.classList.remove("hidden");
+      } else {
+        toggleActiveRecallBtn.classList.add("hidden");
+        typingArea.classList.remove("hidden");
+        mcqArea.classList.add("hidden");
       }
 
       renderTestQuestion();
@@ -2550,6 +2618,15 @@
         });
         mcqOptionsGrid.appendChild(btn);
       });
+
+      // Xử lý ẩn/hiện tùy theo trạng thái Active Recall
+      if (isActiveRecallMode) {
+        revealMcqBtn.classList.remove("hidden");
+        mcqOptionsGrid.classList.add("hidden");
+      } else {
+        revealMcqBtn.classList.add("hidden");
+        mcqOptionsGrid.classList.remove("hidden");
+      }
     }
 
     function normalize(text) {
@@ -2662,7 +2739,6 @@
     showScreen(homeScreenHub);
     updateUndoRedoButtonState();
 
-    // Tự động tải dữ liệu từ đám mây
     fetchFromCloud();
   </script>
 </body>
