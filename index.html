@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Quizlet Pro - Học phần, Ghi nhớ & Active Recall</title>
+  <title>Quizlet Pro - Học phần, Word Family & Active Recall</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -347,7 +347,6 @@
       background-color: #db2777;
     }
 
-    /* Nút Active Recall */
     .btn-active-recall {
       background-color: #f1f5f9;
       color: var(--text-sub);
@@ -825,10 +824,18 @@
       background: linear-gradient(180deg, #fdfefe 0%, #f4f6fc 100%);
     }
 
-    .tag {
+    /* Vị trí các nhãn trên thẻ mặt trước */
+    .card-tag-wrapper {
       position: absolute;
       top: 18px;
       left: 24px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      z-index: 20;
+    }
+
+    .tag {
       font-size: 0.75rem;
       font-weight: 800;
       text-transform: uppercase;
@@ -837,6 +844,67 @@
       background: var(--primary-light);
       padding: 4px 10px;
       border-radius: 20px;
+    }
+
+    /* Ô hiển thị & chuyển đổi từ loại */
+    .pos-dropdown-container {
+      position: relative;
+      display: inline-block;
+    }
+
+    .pos-badge-btn {
+      font-size: 0.75rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: #065f46;
+      background: #d1fae5;
+      border: 1px solid #a7f3d0;
+      padding: 4px 10px;
+      border-radius: 20px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      transition: all 0.2s;
+    }
+
+    .pos-badge-btn:hover {
+      background: #a7f3d0;
+      transform: scale(1.05);
+    }
+
+    .pos-dropdown-menu {
+      position: absolute;
+      top: calc(100% + 6px);
+      left: 0;
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      box-shadow: var(--shadow-md);
+      display: flex;
+      flex-direction: column;
+      min-width: 140px;
+      z-index: 50;
+      overflow: hidden;
+    }
+
+    .pos-dropdown-item {
+      padding: 8px 12px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text);
+      background: white;
+      border: none;
+      text-align: left;
+      cursor: pointer;
+      transition: background 0.15s;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .pos-dropdown-item:hover {
+      background-color: var(--primary-light);
+      color: var(--primary);
     }
 
     .card-text {
@@ -1044,7 +1112,6 @@
       font-weight: 700;
     }
 
-    /* Nút mở đáp án khi bật Active Recall */
     .reveal-mcq-btn {
       width: 100%;
       padding: 16px;
@@ -1281,12 +1348,22 @@
         <div class="scene" id="flashcardScene" title="Nhấn vào thẻ để lật">
           <div class="card" id="cardElement">
             <div class="card-face card-face-front">
-              <span class="tag">Thuật ngữ</span>
+              <!-- Cụm Tag: THUẬT NGỮ + Ô CHỌN TỪ LOẠI -->
+              <div class="card-tag-wrapper">
+                <span class="tag">Thuật ngữ</span>
+                <div class="pos-dropdown-container hidden" id="posContainer">
+                  <button class="pos-badge-btn" id="posBadgeBtn" title="Bấm để đổi dạng từ (Word Family)">
+                    <span id="posBadgeText">adj</span> ▾
+                  </button>
+                  <div class="pos-dropdown-menu hidden" id="posDropdownMenu"></div>
+                </div>
+              </div>
+
               <button class="audio-btn flashcard-audio-btn" id="frontAudioBtn" title="Phát âm từ vựng">🔊</button>
               <div class="card-text" id="frontText">...</div>
             </div>
             <div class="card-face card-face-back">
-              <span class="tag">Định nghĩa</span>
+              <span class="tag" style="position: absolute; top: 18px; left: 24px;">Định nghĩa</span>
               <div class="card-text" id="backText">...</div>
             </div>
           </div>
@@ -1310,9 +1387,10 @@
 
           <div class="collapsible-content" id="bulkContent">
             <p class="hint-text">
-              Cú pháp: <strong>Từ ngữ , Định nghĩa</strong> (Mỗi từ 1 dòng, nhấn Enter để xuống dòng)
+              Cú pháp nâng cao: <strong>Từ_gốc [từ_loại | dạng_khác: từ] , Định nghĩa</strong><br>
+              Ví dụ: <code>active [adj | n: activity | v: activate] , Năng động, tích cực</code>
             </p>
-            <textarea id="bulkCardsInput" placeholder="Ví dụ:&#10;Hello , Xin chào&#10;Apple , Quả táo&#10;Book , Quyển sách"></textarea>
+            <textarea id="bulkCardsInput" placeholder="Ví dụ:&#10;active [adj | n: activity | v: activate] , Năng động&#10;create [v | n: creation | adj: creative] , Sáng tạo, tạo ra&#10;book , Quyển sách"></textarea>
 
             <div class="split-options-box">
               <label class="split-toggle-label">
@@ -1335,7 +1413,6 @@
         <div class="action-bar">
           <h2 style="font-size: 1.3rem; font-weight: 800;">Kiểm tra: <span id="testDeckTitle" style="color: var(--primary);"></span></h2>
           <div style="display: flex; align-items: center; gap: 10px;">
-            <!-- Nút Active Recall nằm ngay cạnh nút Thoát -->
             <button class="btn btn-active-recall" id="toggleActiveRecallBtn" title="Bật/Tắt chế độ tự nhớ nghĩa trước khi hiện 4 đáp án">
               🧠 Active Recall: TẮT
             </button>
@@ -1378,7 +1455,6 @@
           </div>
 
           <div id="mcqArea" class="hidden">
-            <!-- Nút mở 4 đáp án khi bật Active Recall -->
             <button class="reveal-mcq-btn hidden" id="revealMcqBtn">
               <span>▼ Xem các lựa chọn đáp án (Active Recall)</span>
             </button>
@@ -1435,7 +1511,7 @@
       window.speechSynthesis.speak(utterance);
     }
 
-    // ================= 2. DỮ LIỆU BAN ĐẦU =================
+    // ================= 2. DỮ LIỆU BAN ĐẦU (MẪU WORD FAMILY) =================
     const defaultFolders = [
       { id: "folder_1", parentId: null, name: "EMPIRE CĐ15" },
       { id: "folder_2", parentId: null, name: "ENGLISH MRS TRAN" }
@@ -1449,14 +1525,20 @@
         completed: false,
         lastStudiedAt: Date.now(),
         cards: [
-          { term: "Ambition", def: "Khát vọng, hoài bão" },
+          { 
+            term: "active", 
+            def: "Năng động, tích cực",
+            pos: "adj",
+            family: { "adj": "active", "n": "activity", "v": "activate", "adv": "actively" }
+          },
+          { 
+            term: "create", 
+            def: "Sáng tạo, tạo ra",
+            pos: "v",
+            family: { "v": "create", "n": "creation", "adj": "creative" }
+          },
           { term: "Dedication", def: "Sự cống hiến, tận tụy" },
-          { term: "Perspective", def: "Góc nhìn, quan điểm" },
-          { term: "Innovation", def: "Sự đổi mới, sáng tạo" },
-          { term: "Leadership", def: "Khả năng lãnh đạo" },
-          { term: "Efficiency", def: "Hiệu quả, năng suất" },
-          { term: "Collaborate", def: "Hợp tác làm việc" },
-          { term: "Strategy", def: "Chiến lược cụ thể" }
+          { term: "Perspective", def: "Góc nhìn, quan điểm" }
         ]
       }
     ];
@@ -1478,8 +1560,6 @@
     let testIndex = 0;
     let testScore = 0;
     let needReviewCards = [];
-
-    // Trạng thái tính năng Active Recall
     let isActiveRecallMode = false;
 
     let matchBatches = [];
@@ -1534,6 +1614,11 @@
     const frontText = document.getElementById("frontText");
     const backText = document.getElementById("backText");
     const frontAudioBtn = document.getElementById("frontAudioBtn");
+    const posContainer = document.getElementById("posContainer");
+    const posBadgeBtn = document.getElementById("posBadgeBtn");
+    const posBadgeText = document.getElementById("posBadgeText");
+    const posDropdownMenu = document.getElementById("posDropdownMenu");
+
     const counter = document.getElementById("counter");
     const prevBtn = document.getElementById("prevBtn");
     const nextBtn = document.getElementById("nextBtn");
@@ -1590,9 +1675,7 @@
         folders: JSON.parse(JSON.stringify(folders)),
         decks: JSON.parse(JSON.stringify(decks))
       });
-      if (historyStack.length > MAX_HISTORY) {
-        historyStack.shift();
-      }
+      if (historyStack.length > MAX_HISTORY) historyStack.shift();
       redoStack = [];
       updateUndoRedoButtonState();
     }
@@ -1604,19 +1687,15 @@
 
     function performUndo() {
       if (historyStack.length === 0) return;
-      
       redoStack.push({
         folders: JSON.parse(JSON.stringify(folders)),
         decks: JSON.parse(JSON.stringify(decks))
       });
-      
       const previousState = historyStack.pop();
       folders = previousState.folders;
       decks = previousState.decks;
-      
       localStorage.setItem("quizlet_folders", JSON.stringify(folders));
       localStorage.setItem("quizlet_decks", JSON.stringify(decks));
-      
       updateUndoRedoButtonState();
       syncToCloud();
       refreshCurrentView();
@@ -1624,19 +1703,15 @@
 
     function performRedo() {
       if (redoStack.length === 0) return;
-
       historyStack.push({
         folders: JSON.parse(JSON.stringify(folders)),
         decks: JSON.parse(JSON.stringify(decks))
       });
-
       const nextState = redoStack.pop();
       folders = nextState.folders;
       decks = nextState.decks;
-
       localStorage.setItem("quizlet_folders", JSON.stringify(folders));
       localStorage.setItem("quizlet_decks", JSON.stringify(decks));
-
       updateUndoRedoButtonState();
       syncToCloud();
       refreshCurrentView();
@@ -1656,9 +1731,7 @@
     redoBtn.addEventListener("click", performRedo);
 
     window.addEventListener("keydown", (e) => {
-      if (["input", "textarea"].includes(document.activeElement.tagName.toLowerCase())) {
-        return;
-      }
+      if (["input", "textarea"].includes(document.activeElement.tagName.toLowerCase())) return;
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z" && !e.shiftKey) {
         e.preventDefault();
         performUndo();
@@ -1741,7 +1814,6 @@
         folders.forEach(sub => { if (sub.parentId === f.id) sub.parentId = f.parentId; });
         decks.forEach(d => { if (d.folderId === f.id) d.folderId = f.parentId; });
         folders = folders.filter(item => item.id !== f.id);
-        
         saveData();
 
         if (currentFolderId === f.id) {
@@ -1754,11 +1826,8 @@
             showScreen(insideFolderScreen);
           }
         } else {
-          if (currentFolderId === null) {
-            renderHomeScreenHub();
-          } else {
-            renderCurrentFolderView();
-          }
+          if (currentFolderId === null) renderHomeScreenHub();
+          else renderCurrentFolderView();
         }
       }
     }
@@ -1779,9 +1848,7 @@
       downloadAnchor.remove();
     });
 
-    importDataBtn.addEventListener("click", () => {
-      importFileInput.click();
-    });
+    importDataBtn.addEventListener("click", () => importFileInput.click());
 
     importFileInput.addEventListener("change", (e) => {
       const file = e.target.files[0];
@@ -1867,11 +1934,8 @@
           name: name.trim()
         });
         saveData();
-        if (currentFolderId === null) {
-          renderHomeScreenHub();
-        } else {
-          renderCurrentFolderView();
-        }
+        if (currentFolderId === null) renderHomeScreenHub();
+        else renderCurrentFolderView();
       }
     });
 
@@ -1898,9 +1962,7 @@
         if (f) {
           trail.unshift(f);
           tempId = f.parentId;
-        } else {
-          break;
-        }
+        } else break;
       }
 
       trail.forEach((folder, idx) => {
@@ -1933,40 +1995,31 @@
       breadcrumbNav.innerHTML = `<span class="breadcrumb-current">🏠 Trang chủ</span>`;
       renderSidebarFolders();
 
-      // 1. RECENT
       recentDeckGrid.innerHTML = "";
       const studiedDecks = decks.filter(d => d.lastStudiedAt).sort((a, b) => b.lastStudiedAt - a.lastStudiedAt);
 
       if (studiedDecks.length === 0) {
         recentDeckGrid.innerHTML = `<p class="hint-text">Bạn chưa học học phần nào gần đây. Hãy mở một học phần trong thư mục để bắt đầu!</p>`;
       } else {
-        studiedDecks.slice(0, 4).forEach(d => {
-          recentDeckGrid.appendChild(createDeckCardElement(d, true));
-        });
+        studiedDecks.slice(0, 4).forEach(d => recentDeckGrid.appendChild(createDeckCardElement(d, true)));
       }
 
-      // 2. NEXT
       nextDeckGrid.innerHTML = "";
       const nextSuggestions = [];
       const completedDecks = decks.filter(d => d.completed && d.folderId);
       completedDecks.forEach(completedDeck => {
         const siblingDecks = decks.filter(d => d.folderId === completedDeck.folderId && !d.completed);
         siblingDecks.forEach(sib => {
-          if (!nextSuggestions.some(item => item.id === sib.id)) {
-            nextSuggestions.push(sib);
-          }
+          if (!nextSuggestions.some(item => item.id === sib.id)) nextSuggestions.push(sib);
         });
       });
 
       if (nextSuggestions.length === 0) {
         nextDeckGrid.innerHTML = `<p class="hint-text">Không có gợi ý học phần tiếp theo. Bạn đã hoàn thành hết các học phần trong topic hiện tại!</p>`;
       } else {
-        nextSuggestions.slice(0, 4).forEach(d => {
-          nextDeckGrid.appendChild(createDeckCardElement(d, false));
-        });
+        nextSuggestions.slice(0, 4).forEach(d => nextDeckGrid.appendChild(createDeckCardElement(d, false)));
       }
 
-      // 3. REMEMBER
       renderRememberSection();
     }
 
@@ -1984,15 +2037,13 @@
       if (rememberDecks.length === 0) {
         rememberDeckGrid.innerHTML = `<p class="hint-text">Không có học phần nào đến hạn ôn tập (${selectedDays} ngày trước). Tuyệt vời!</p>`;
       } else {
-        rememberDecks.forEach(d => {
-          rememberDeckGrid.appendChild(createDeckCardElement(d, false));
-        });
+        rememberDecks.forEach(d => rememberDeckGrid.appendChild(createDeckCardElement(d, false)));
       }
     }
 
     rememberIntervalSelect.addEventListener("change", renderRememberSection);
 
-    // ================= 10. RENDER GIAO DIỆN BÊN TRONG THƯ MỤC =================
+    // ================= 10. RENDER BÊN TRONG THƯ MỤC =================
     function renderCurrentFolderView() {
       renderBreadcrumb();
       renderSidebarFolders();
@@ -2000,7 +2051,6 @@
       inlineAddSubfolderBox.classList.add("hidden");
       newSubfolderNameInput.value = "";
 
-      // 1. Render Thư mục con
       currentFolderGrid.innerHTML = "";
       const subFolders = folders.filter(f => f.parentId === currentFolderId);
 
@@ -2035,24 +2085,19 @@
         });
       }
 
-      // 2. Render Học phần trong thư mục này
       currentDeckGrid.innerHTML = "";
       const currentDecks = decks.filter(d => d.folderId === currentFolderId);
 
       if (currentDecks.length === 0) {
         currentDeckGrid.innerHTML = `<p class="hint-text">Chưa có học phần nào trong thư mục này. Hãy nhập tên ở khung trên và bấm "Tạo" nhé!</p>`;
       } else {
-        currentDecks.forEach(d => {
-          currentDeckGrid.appendChild(createDeckCardElement(d, false));
-        });
+        currentDecks.forEach(d => currentDeckGrid.appendChild(createDeckCardElement(d, false)));
       }
     }
 
     openAddSubfolderBtn.addEventListener("click", () => {
       inlineAddSubfolderBox.classList.toggle("hidden");
-      if (!inlineAddSubfolderBox.classList.contains("hidden")) {
-        newSubfolderNameInput.focus();
-      }
+      if (!inlineAddSubfolderBox.classList.contains("hidden")) newSubfolderNameInput.focus();
     });
 
     function handleConfirmAddSubfolder() {
@@ -2123,9 +2168,7 @@
       checkbox.addEventListener("change", (e) => {
         recordState();
         deckItem.completed = e.target.checked;
-        if (deckItem.completed) {
-          deckItem.lastStudiedAt = Date.now();
-        }
+        if (deckItem.completed) deckItem.lastStudiedAt = Date.now();
         saveData();
         div.classList.toggle("completed-deck", deckItem.completed);
         if (currentFolderId === null) renderHomeScreenHub();
@@ -2143,11 +2186,8 @@
             recordState();
             decks = decks.filter(item => item.id !== deckItem.id);
             saveData();
-            if (currentFolderId === null) {
-              renderHomeScreenHub();
-            } else {
-              renderCurrentFolderView();
-            }
+            if (currentFolderId === null) renderHomeScreenHub();
+            else renderCurrentFolderView();
           }
         }
       });
@@ -2157,11 +2197,8 @@
         recordState();
         deckItem.folderId = e.target.value || null;
         saveData();
-        if (currentFolderId === null) {
-          renderHomeScreenHub();
-        } else {
-          renderCurrentFolderView();
-        }
+        if (currentFolderId === null) renderHomeScreenHub();
+        else renderCurrentFolderView();
       });
 
       div.addEventListener("click", () => openDeck(deckItem.id));
@@ -2188,7 +2225,7 @@
       openDeck(newDeck.id);
     });
 
-    // ================= 11. FLASHCARD & COLLAPSIBLE =================
+    // ================= 11. FLASHCARD & CHUYỂN ĐỔI TỪ LOẠI =================
     function openDeck(id) {
       currentDeckId = id;
       currentCardIndex = 0;
@@ -2198,7 +2235,6 @@
       saveData();
 
       bulkAddBox.classList.remove("is-collapsed");
-
       currentDeckTitle.textContent = curDeck.name;
       renderCard();
       showScreen(deckDetailScreen);
@@ -2208,14 +2244,29 @@
       bulkAddBox.classList.toggle("is-collapsed");
     });
 
+    // Ẩn bảng chọn khi bấm ra ngoài
+    document.addEventListener("click", (e) => {
+      if (!posContainer.contains(e.target)) {
+        posDropdownMenu.classList.add("hidden");
+      }
+    });
+
+    posBadgeBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      posDropdownMenu.classList.toggle("hidden");
+    });
+
     function renderCard() {
       card.classList.remove("is-flipped");
+      posDropdownMenu.classList.add("hidden");
+
       const curDeck = decks.find(d => d.id === currentDeckId);
       if (!curDeck || curDeck.cards.length === 0) {
         frontText.textContent = "Học phần chưa có thẻ!";
         backText.textContent = "Hãy thêm danh sách từ ở khung bên dưới.";
         counter.textContent = "0 / 0";
         frontAudioBtn.classList.add("hidden");
+        posContainer.classList.add("hidden");
         return;
       }
 
@@ -2224,16 +2275,46 @@
       if (currentCardIndex >= curDeck.cards.length) currentCardIndex = 0;
       if (currentCardIndex < 0) currentCardIndex = curDeck.cards.length - 1;
 
-      frontText.textContent = curDeck.cards[currentCardIndex].term;
-      backText.textContent = curDeck.cards[currentCardIndex].def;
+      const currentCard = curDeck.cards[currentCardIndex];
+      frontText.textContent = currentCard.term;
+      backText.textContent = currentCard.def;
       counter.textContent = `${currentCardIndex + 1} / ${curDeck.cards.length}`;
+
+      // Xử lý hiển thị từ loại và danh sách gia đình từ (Word Family)
+      if (currentCard.pos && currentCard.family && Object.keys(currentCard.family).length > 0) {
+        posContainer.classList.remove("hidden");
+        posBadgeText.textContent = currentCard.pos;
+
+        posDropdownMenu.innerHTML = "";
+        Object.entries(currentCard.family).forEach(([pType, wordVal]) => {
+          const itemBtn = document.createElement("button");
+          itemBtn.className = "pos-dropdown-item";
+          itemBtn.innerHTML = `<span><strong>${pType}</strong>: ${wordVal}</span>`;
+          
+          itemBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            // Đổi từ hiển thị & từ loại hiện tại
+            currentCard.term = wordVal;
+            currentCard.pos = pType;
+            frontText.textContent = wordVal;
+            posBadgeText.textContent = pType;
+            posDropdownMenu.classList.add("hidden");
+            // Tự động phát âm ngay từ loại mới vừa chọn
+            speakText(wordVal);
+          });
+          posDropdownMenu.appendChild(itemBtn);
+        });
+      } else {
+        posContainer.classList.add("hidden");
+      }
     }
 
     frontAudioBtn.addEventListener("click", (e) => {
       e.stopPropagation();
       const curDeck = decks.find(d => d.id === currentDeckId);
       if (curDeck && curDeck.cards.length > 0) {
-        speakText(curDeck.cards[currentCardIndex].term);
+        // Luôn phát âm chính xác từ đang hiển thị ở mặt trước
+        speakText(frontText.textContent.trim());
       }
     });
 
@@ -2279,9 +2360,10 @@
       splitLimitRow.classList.toggle("hidden", !e.target.checked);
     });
 
+    // Xử lý bóc tách cú pháp: Term [pos | p: word] , Definition
     addBulkCardBtn.addEventListener("click", () => {
       const rawText = bulkCardsInput.value.trim();
-      if (!rawText) return alert("Vui lòng nhập nội dung theo cấu trúc: Thuật ngữ , Định nghĩa");
+      if (!rawText) return alert("Vui lòng nhập nội dung theo cấu trúc!");
 
       const lines = rawText.split("\n");
       const parsedCards = [];
@@ -2291,9 +2373,46 @@
         if (!trimmedLine) return;
         const commaIndex = trimmedLine.indexOf(",");
         if (commaIndex !== -1) {
-          const term = trimmedLine.slice(0, commaIndex).trim();
+          const rawTermPart = trimmedLine.slice(0, commaIndex).trim();
           const def = trimmedLine.slice(commaIndex + 1).trim();
-          if (term && def) parsedCards.push({ term, def });
+
+          // Kiểm tra xem có cấu trúc Word Family [ ... ] không
+          const match = rawTermPart.match(/^(.*?)\s*\[(.*?)\]$/);
+          if (match) {
+            const baseWord = match[1].trim();
+            const configStr = match[2].trim();
+            const parts = configStr.split("|").map(p => p.trim());
+
+            let mainPos = parts[0];
+            const familyDict = {};
+
+            // Nếu từ loại chính có dạng 'n: word'
+            if (mainPos.includes(":")) {
+              const sp = mainPos.split(":");
+              mainPos = sp[0].trim();
+              familyDict[mainPos] = sp[1].trim();
+            } else {
+              familyDict[mainPos] = baseWord;
+            }
+
+            // Bóc tách các dạng khác: v: activate | adv: actively
+            for (let i = 1; i < parts.length; i++) {
+              if (parts[i].includes(":")) {
+                const [pType, pWord] = parts[i].split(":").map(x => x.trim());
+                familyDict[pType] = pWord;
+              }
+            }
+
+            parsedCards.push({
+              term: baseWord,
+              def: def,
+              pos: mainPos,
+              family: familyDict
+            });
+          } else {
+            // Cú pháp thông thường
+            parsedCards.push({ term: rawTermPart, def: def });
+          }
         }
       });
 
@@ -2348,20 +2467,16 @@
     // ================= 12. LOGIC MATCH GAME =================
     startMatchBtn.addEventListener("click", () => {
       const curDeck = decks.find(d => d.id === currentDeckId);
-      if (!curDeck || curDeck.cards.length < 2) {
-        return alert("Học phần cần có ít nhất 2 thẻ để chơi ghép thẻ Match!");
-      }
+      if (!curDeck || curDeck.cards.length < 2) return alert("Cần có ít nhất 2 thẻ để chơi ghép thẻ Match!");
 
       curDeck.lastStudiedAt = Date.now();
       saveData();
-
       matchDeckTitle.textContent = curDeck.name;
       initMultiRoundMatch(curDeck.cards);
     });
 
     function initMultiRoundMatch(deckCards) {
       clearInterval(matchTimerInterval);
-      
       const allShuffled = shuffleArray(deckCards);
       matchBatches = [];
       const batchSize = 6;
@@ -2370,7 +2485,6 @@
       }
 
       currentMatchRound = 0;
-
       matchStartTime = Date.now();
       matchTimer.textContent = "⏱️ 0.0s";
       matchTimerInterval = setInterval(() => {
@@ -2413,9 +2527,7 @@
     }
 
     function handleMatchCardClick(element, item) {
-      if (element.classList.contains("selected") || element.classList.contains("matched") || secondSelectedCard) {
-        return;
-      }
+      if (element.classList.contains("selected") || element.classList.contains("matched") || secondSelectedCard) return;
 
       element.classList.add("selected");
 
@@ -2435,9 +2547,7 @@
             if (matchedPairsInRound === totalPairsInCurrentRound) {
               currentMatchRound++;
               if (currentMatchRound < matchBatches.length) {
-                setTimeout(() => {
-                  loadMatchRound(currentMatchRound);
-                }, 300);
+                setTimeout(() => loadMatchRound(currentMatchRound), 300);
               } else {
                 finishMultiRoundMatch();
               }
@@ -2482,8 +2592,7 @@
       if (confirm("Thoát khỏi trò chơi ghép thẻ?")) openDeck(currentDeckId);
     });
 
-    // ================= 13. LOGIC KIỂM TRA THƯỜNG & ACTIVE RECALL =================
-    // Bật/Tắt chế độ Active Recall
+    // ================= 13. LOGIC KIỂM TRA & ACTIVE RECALL =================
     toggleActiveRecallBtn.addEventListener("click", () => {
       isActiveRecallMode = !isActiveRecallMode;
       if (isActiveRecallMode) {
@@ -2494,13 +2603,11 @@
         toggleActiveRecallBtn.classList.remove("active-on");
       }
 
-      // Cập nhật lại giao diện câu hỏi hiện tại nếu đang trong phần trắc nghiệm
       if (testMode === "MCQ" && testIndex < testDeck.length) {
         renderTestQuestion();
       }
     });
 
-    // Nhấp vào nút mũi tên để xem các đáp án
     revealMcqBtn.addEventListener("click", () => {
       revealMcqBtn.classList.add("hidden");
       mcqOptionsGrid.classList.remove("hidden");
@@ -2512,7 +2619,7 @@
 
     function startTestingFlow(mode) {
       const curDeck = decks.find(d => d.id === currentDeckId);
-      if (!curDeck || curDeck.cards.length === 0) return alert("Vui lòng thêm ít nhất 1 thẻ để bắt đầu kiểm tra!");
+      if (!curDeck || curDeck.cards.length === 0) return alert("Vui lòng thêm ít nhất 1 thẻ để bắt đầu!");
       
       curDeck.lastStudiedAt = Date.now();
       saveData();
@@ -2530,7 +2637,6 @@
       needReviewCards = [];
       showScreen(testScreen);
 
-      // Chỉ hiển thị nút Active Recall trong chế độ Trắc nghiệm (MCQ)
       if (testMode === "MCQ") {
         toggleActiveRecallBtn.classList.remove("hidden");
         typingArea.classList.add("hidden");
@@ -2619,7 +2725,6 @@
         mcqOptionsGrid.appendChild(btn);
       });
 
-      // Xử lý ẩn/hiện tùy theo trạng thái Active Recall
       if (isActiveRecallMode) {
         revealMcqBtn.classList.remove("hidden");
         mcqOptionsGrid.classList.add("hidden");
@@ -2705,9 +2810,7 @@
       
       const percentage = Math.round((testScore / testDeck.length) * 100);
       const curDeck = decks.find(d => d.id === currentDeckId);
-      if (curDeck && percentage >= 80) {
-        curDeck.completed = true;
-      }
+      if (curDeck && percentage >= 80) curDeck.completed = true;
       curDeck.lastStudiedAt = Date.now();
       saveData();
 
@@ -2738,7 +2841,6 @@
     renderHomeScreenHub();
     showScreen(homeScreenHub);
     updateUndoRedoButtonState();
-
     fetchFromCloud();
   </script>
 </body>
