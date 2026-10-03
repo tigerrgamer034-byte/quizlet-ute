@@ -572,7 +572,7 @@
 
     textarea {
       width: 100%;
-      min-height: 120px;
+      min-height: 140px;
       padding: 12px 14px;
       border: 1.5px solid var(--border);
       border-radius: var(--radius-sm);
@@ -824,7 +824,6 @@
       background: linear-gradient(180deg, #fdfefe 0%, #f4f6fc 100%);
     }
 
-    /* Vị trí các nhãn trên thẻ mặt trước */
     .card-tag-wrapper {
       position: absolute;
       top: 18px;
@@ -846,7 +845,6 @@
       border-radius: 20px;
     }
 
-    /* Ô hiển thị & chuyển đổi từ loại */
     .pos-dropdown-container {
       position: relative;
       display: inline-block;
@@ -1348,7 +1346,6 @@
         <div class="scene" id="flashcardScene" title="Nhấn vào thẻ để lật">
           <div class="card" id="cardElement">
             <div class="card-face card-face-front">
-              <!-- Cụm Tag: THUẬT NGỮ + Ô CHỌN TỪ LOẠI -->
               <div class="card-tag-wrapper">
                 <span class="tag">Thuật ngữ</span>
                 <div class="pos-dropdown-container hidden" id="posContainer">
@@ -1386,11 +1383,18 @@
           </div>
 
           <div class="collapsible-content" id="bulkContent">
-            <p class="hint-text">
-              Cú pháp nâng cao: <strong>Từ_gốc [từ_loại | dạng_khác: từ] , Định nghĩa</strong><br>
-              Ví dụ: <code>active [adj | n: activity | v: activate] , Năng động, tích cực</code>
-            </p>
-            <textarea id="bulkCardsInput" placeholder="Ví dụ:&#10;active [adj | n: activity | v: activate] , Năng động&#10;create [v | n: creation | adj: creative] , Sáng tạo, tạo ra&#10;book , Quyển sách"></textarea>
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+              <p class="hint-text">
+                Cú pháp: <strong>Thuật ngữ , Định nghĩa</strong> (Mỗi từ 1 dòng)<br>
+                Hoặc nâng cao: <code>active [adj | n: activity | v: activate] , Năng động, tích cực</code>
+              </p>
+              <!-- Nút tự động sửa ngắt dòng nếu dán bị dính hàng -->
+              <button class="btn btn-secondary" id="autoFixNewlineBtn" style="padding: 6px 12px; font-size: 0.8rem;" title="Tự động ngắt dòng nếu văn bản dán bị dính thành 1 hàng">
+                🪄 Tự động sửa xuống dòng
+              </button>
+            </div>
+
+            <textarea id="bulkCardsInput" placeholder="Dán danh sách từ của bạn vào đây (hỗ trợ sao chép trực tiếp từ Gemini Notebook/Docs)..."></textarea>
 
             <div class="split-options-box">
               <label class="split-toggle-label">
@@ -1511,7 +1515,7 @@
       window.speechSynthesis.speak(utterance);
     }
 
-    // ================= 2. DỮ LIỆU BAN ĐẦU (MẪU WORD FAMILY) =================
+    // ================= 2. DỮ LIỆU BAN ĐẦU =================
     const defaultFolders = [
       { id: "folder_1", parentId: null, name: "EMPIRE CĐ15" },
       { id: "folder_2", parentId: null, name: "ENGLISH MRS TRAN" }
@@ -1628,6 +1632,7 @@
     const bulkAddBox = document.getElementById("bulkAddBox");
     const bulkToggleHeader = document.getElementById("bulkToggleHeader");
     const bulkCardsInput = document.getElementById("bulkCardsInput");
+    const autoFixNewlineBtn = document.getElementById("autoFixNewlineBtn");
     const addBulkCardBtn = document.getElementById("addBulkCardBtn");
     const splitDeckCheckbox = document.getElementById("splitDeckCheckbox");
     const splitLimitRow = document.getElementById("splitLimitRow");
@@ -2244,7 +2249,6 @@
       bulkAddBox.classList.toggle("is-collapsed");
     });
 
-    // Ẩn bảng chọn khi bấm ra ngoài
     document.addEventListener("click", (e) => {
       if (!posContainer.contains(e.target)) {
         posDropdownMenu.classList.add("hidden");
@@ -2280,7 +2284,6 @@
       backText.textContent = currentCard.def;
       counter.textContent = `${currentCardIndex + 1} / ${curDeck.cards.length}`;
 
-      // Xử lý hiển thị từ loại và danh sách gia đình từ (Word Family)
       if (currentCard.pos && currentCard.family && Object.keys(currentCard.family).length > 0) {
         posContainer.classList.remove("hidden");
         posBadgeText.textContent = currentCard.pos;
@@ -2293,13 +2296,11 @@
           
           itemBtn.addEventListener("click", (e) => {
             e.stopPropagation();
-            // Đổi từ hiển thị & từ loại hiện tại
             currentCard.term = wordVal;
             currentCard.pos = pType;
             frontText.textContent = wordVal;
             posBadgeText.textContent = pType;
             posDropdownMenu.classList.add("hidden");
-            // Tự động phát âm ngay từ loại mới vừa chọn
             speakText(wordVal);
           });
           posDropdownMenu.appendChild(itemBtn);
@@ -2313,7 +2314,6 @@
       e.stopPropagation();
       const curDeck = decks.find(d => d.id === currentDeckId);
       if (curDeck && curDeck.cards.length > 0) {
-        // Luôn phát âm chính xác từ đang hiển thị ở mặt trước
         speakText(frontText.textContent.trim());
       }
     });
@@ -2360,23 +2360,72 @@
       splitLimitRow.classList.toggle("hidden", !e.target.checked);
     });
 
-    // Xử lý bóc tách cú pháp: Term [pos | p: word] , Definition
-    addBulkCardBtn.addEventListener("click", () => {
-      const rawText = bulkCardsInput.value.trim();
-      if (!rawText) return alert("Vui lòng nhập nội dung theo cấu trúc!");
+    // ================= BỘ XỬ LÝ DÁN & TÁCH DÒNG THÔNG MINH CHO NOTEBOOKLM =================
+    // 1. Can thiệp sự kiện paste: bắt đúng text thuần có ký tự xuống dòng
+    bulkCardsInput.addEventListener("paste", (e) => {
+      const clipboard = e.clipboardData || window.clipboardData;
+      if (!clipboard) return;
 
-      const lines = rawText.split("\n");
+      const plainText = clipboard.getData("text/plain");
+      if (plainText && (plainText.includes("\n") || plainText.includes("\r"))) {
+        e.preventDefault();
+        // Chèn trực tiếp văn bản có \n chuẩn vào vị trí con trỏ
+        const start = bulkCardsInput.selectionStart;
+        const end = bulkCardsInput.selectionEnd;
+        const currentVal = bulkCardsInput.value;
+        const normalized = plainText.replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+        bulkCardsInput.value = currentVal.substring(0, start) + normalized + currentVal.substring(end);
+        bulkCardsInput.selectionStart = bulkCardsInput.selectionEnd = start + normalized.length;
+      }
+    });
+
+    // 2. Hàm thông minh tự phục hồi ngắt dòng nếu bị dính thành 1 dòng
+    function autoSplitMergedLines(text) {
+      if (!text) return "";
+      let t = text.trim();
+
+      // Nếu đã có nhiều hơn 1 dòng thì giữ nguyên
+      if (t.split("\n").length > 2) return t;
+
+      // Biểu thức tách khi các mục bị dồn lại: phát hiện ranh giới giữa [Nghĩa tiếng Việt] và [Từ tiếng Anh tiếp theo]
+      // Ví dụ: "...Mức nền Dopamine, Chất dẫn truyền..." -> ngắt trước "Dopamine,"
+      const regex = /([a-zA-ZÀ-ỹ0-9\/\s\(\)]+?)\s+([A-Za-z][A-Za-z0-9\s\-\_]{1,35}\s*\[?[^\]]*\]?\s*[,，])/g;
+      
+      let fixed = t.replace(regex, "$1\n$2");
+      return fixed;
+    }
+
+    autoFixNewlineBtn.addEventListener("click", () => {
+      const raw = bulkCardsInput.value;
+      if (!raw || !raw.trim()) return alert("Ô văn bản đang trống!");
+      bulkCardsInput.value = autoSplitMergedLines(raw);
+    });
+
+    // 3. Hàm nạp danh sách từ hoàn chỉnh
+    addBulkCardBtn.addEventListener("click", () => {
+      let rawText = bulkCardsInput.value;
+      if (!rawText || !rawText.trim()) return alert("Vui lòng nhập nội dung theo cấu trúc!");
+
+      // Tự động kích hoạt bộ phục hồi ngắt dòng nếu văn bản bị dính
+      rawText = autoSplitMergedLines(rawText);
+
+      // Tách mọi kiểu xuống dòng
+      const lines = rawText.split(/\r\n|[\r\n\u2028\u2029]/);
       const parsedCards = [];
 
       lines.forEach((line) => {
         const trimmedLine = line.trim();
         if (!trimmedLine) return;
-        const commaIndex = trimmedLine.indexOf(",");
+
+        let commaIndex = trimmedLine.indexOf(",");
+        if (commaIndex === -1) commaIndex = trimmedLine.indexOf("，");
+
         if (commaIndex !== -1) {
           const rawTermPart = trimmedLine.slice(0, commaIndex).trim();
           const def = trimmedLine.slice(commaIndex + 1).trim();
 
-          // Kiểm tra xem có cấu trúc Word Family [ ... ] không
+          if (!rawTermPart || !def) return;
+
           const match = rawTermPart.match(/^(.*?)\s*\[(.*?)\]$/);
           if (match) {
             const baseWord = match[1].trim();
@@ -2386,7 +2435,6 @@
             let mainPos = parts[0];
             const familyDict = {};
 
-            // Nếu từ loại chính có dạng 'n: word'
             if (mainPos.includes(":")) {
               const sp = mainPos.split(":");
               mainPos = sp[0].trim();
@@ -2395,7 +2443,6 @@
               familyDict[mainPos] = baseWord;
             }
 
-            // Bóc tách các dạng khác: v: activate | adv: actively
             for (let i = 1; i < parts.length; i++) {
               if (parts[i].includes(":")) {
                 const [pType, pWord] = parts[i].split(":").map(x => x.trim());
@@ -2410,13 +2457,14 @@
               family: familyDict
             });
           } else {
-            // Cú pháp thông thường
             parsedCards.push({ term: rawTermPart, def: def });
           }
         }
       });
 
-      if (parsedCards.length === 0) return alert("Không có dòng nào đúng cú pháp 'Thuật ngữ , Định nghĩa'!");
+      if (parsedCards.length === 0) {
+        return alert("Không thể nhận diện danh sách thẻ! Hãy đảm bảo mỗi dòng có dạng: Thuật ngữ , Định nghĩa");
+      }
 
       recordState();
       const curDeck = decks.find(d => d.id === currentDeckId);
@@ -2442,7 +2490,6 @@
       curDeck.name = `${baseName}.1`;
       curDeck.cards = chunks[0];
 
-      const newDecksCreated = [];
       for (let index = 1; index < chunks.length; index++) {
         const newDeckObj = {
           id: "deck_" + Date.now() + "_" + index,
@@ -2453,7 +2500,6 @@
           cards: chunks[index]
         };
         decks.push(newDeckObj);
-        newDecksCreated.push(newDeckObj.name);
       }
 
       saveData();
@@ -2845,3 +2891,5 @@
   </script>
 </body>
 </html>
+
+```
