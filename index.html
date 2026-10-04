@@ -1200,6 +1200,80 @@
       25% { transform: translateX(-6px); }
       75% { transform: translateX(6px); }
     }
+
+    /* Modal Chỉnh Sửa Học Phần */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.6);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      padding: 20px;
+    }
+
+    .modal-container {
+      background: white;
+      width: 100%;
+      max-width: 800px;
+      max-height: 85vh;
+      border-radius: var(--radius-lg);
+      display: flex;
+      flex-direction: column;
+      box-shadow: var(--shadow-lg);
+      overflow: hidden;
+    }
+
+    .modal-header {
+      padding: 20px 24px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .modal-header h3 {
+      font-size: 1.2rem;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .modal-body {
+      padding: 20px 24px;
+      overflow-y: auto;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .edit-card-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--bg);
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+    }
+
+    .edit-card-num {
+      font-weight: 700;
+      color: var(--text-sub);
+      font-size: 0.85rem;
+      min-width: 24px;
+    }
+
+    .modal-footer {
+      padding: 16px 24px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #fafafa;
+    }
   </style>
 </head>
 <body>
@@ -1336,6 +1410,8 @@
         <div class="action-bar">
           <h2 id="currentDeckTitle" style="font-size: 1.4rem; font-weight: 800;">Tên học phần</h2>
           <div class="test-mode-buttons">
+            <!-- Nút Mở Bảng Chỉnh Sửa Học Phần -->
+            <button class="btn btn-secondary" id="openEditDeckModalBtn" title="Chỉnh sửa lại các thuật ngữ và định nghĩa của học phần này">✏️ Sửa học phần</button>
             <button class="btn btn-match" id="startMatchBtn">🧩 Ghép thẻ (Match)</button>
             <button class="btn btn-warning" id="startTypingTestBtn">✍️ Gõ Tiếng Việt</button>
             <button class="btn btn-info" id="startReverseTypingTestBtn">📖 Gõ Tiếng Anh</button>
@@ -1384,17 +1460,22 @@
 
           <div class="collapsible-content" id="bulkContent">
             <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
-              <p class="hint-text">
-                Cú pháp: <strong>Thuật ngữ , Định nghĩa</strong> (Mỗi từ 1 dòng)<br>
-                Hoặc nâng cao: <code>active [adj | n: activity | v: activate] , Năng động, tích cực</code>
+              <p class="hint-text" id="bulkInputGuideText">
+                Cú pháp: <strong>Thuật ngữ , Định nghĩa</strong> (Mỗi từ 1 dòng hoặc dùng nút sửa xuống dòng bên cạnh)
               </p>
-              <!-- Nút tự động sửa ngắt dòng nếu dán bị dính hàng -->
-              <button class="btn btn-secondary" id="autoFixNewlineBtn" style="padding: 6px 12px; font-size: 0.8rem;" title="Tự động ngắt dòng nếu văn bản dán bị dính thành 1 hàng">
-                🪄 Tự động sửa xuống dòng
-              </button>
+              
+              <div style="display: flex; gap: 8px; align-items: center;">
+                <!-- Nút Bật/Tắt chế độ dấu chấm phẩy (;) -->
+                <button class="btn btn-secondary" id="toggleSemicolonModeBtn" style="padding: 6px 12px; font-size: 0.8rem;" title="Chuyển đổi giữa chế độ xuống dòng và phân cách bằng dấu ;">
+                  🔤 Chế độ dấu (;): TẮT
+                </button>
+                <button class="btn btn-secondary" id="autoFixNewlineBtn" style="padding: 6px 12px; font-size: 0.8rem;" title="Tự động phân tách từ vựng dán từ Gemini Notebook">
+                  🪄 Tự động sửa xuống dòng
+                </button>
+              </div>
             </div>
 
-            <textarea id="bulkCardsInput" placeholder="Dán danh sách từ của bạn vào đây (hỗ trợ sao chép trực tiếp từ Gemini Notebook/Docs)..."></textarea>
+            <textarea id="bulkCardsInput" placeholder="Dán danh sách từ của bạn vào đây (hỗ trợ cả dán 1 dòng từ Gemini Notebook hoặc dùng dấu ;)..."></textarea>
 
             <div class="split-options-box">
               <label class="split-toggle-label">
@@ -1403,7 +1484,7 @@
               </label>
               <div class="split-limit-row hidden" id="splitLimitRow">
                 <span style="font-size: 0.85rem; font-weight: 600;">Số từ tối đa mỗi phần:</span>
-                <input type="number" id="splitLimitInput" value="25" min="1" max="500">
+                <input type="number" id="splitLimitInput" value="20" min="1" max="500">
               </div>
             </div>
 
@@ -1501,6 +1582,28 @@
     </div>
   </main>
 
+  <!-- ================= MODAL CHỈNH SỬA HỌC PHẦN ================= -->
+  <div class="modal-overlay hidden" id="editDeckModal">
+    <div class="modal-container">
+      <div class="modal-header">
+        <h3>✏️ Chỉnh Sửa Thuật Ngữ & Định Nghĩa</h3>
+        <button class="delete-btn" id="closeEditModalBtn" style="position: static; font-size: 1.5rem;">&times;</button>
+      </div>
+
+      <div class="modal-body" id="editCardsListBody">
+        <!-- Render danh sách các hàng input thẻ tại đây -->
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn btn-secondary" id="addNewCardRowBtn">➕ Thêm thẻ mới</button>
+        <div style="display: flex; gap: 10px;">
+          <button class="btn btn-secondary" id="cancelEditModalBtn">Hủy</button>
+          <button class="btn btn-success" id="saveEditModalBtn">💾 Lưu thay đổi</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script>
     // ================= 1. CẤU HÌNH ĐỒNG BỘ ĐÁM MÂY =================
     const JSONBIN_BIN_ID = "6a8eb8ffda38895dfe129683";
@@ -1565,6 +1668,7 @@
     let testScore = 0;
     let needReviewCards = [];
     let isActiveRecallMode = false;
+    let isSemicolonMode = false; // Trạng thái chế độ dấu ;
 
     let matchBatches = [];
     let currentMatchRound = 0;
@@ -1613,6 +1717,7 @@
     const cancelAddSubfolderBtn = document.getElementById("cancelAddSubfolderBtn");
 
     const currentDeckTitle = document.getElementById("currentDeckTitle");
+    const openEditDeckModalBtn = document.getElementById("openEditDeckModalBtn");
     const scene = document.getElementById("flashcardScene");
     const card = document.getElementById("cardElement");
     const frontText = document.getElementById("frontText");
@@ -1633,10 +1738,20 @@
     const bulkToggleHeader = document.getElementById("bulkToggleHeader");
     const bulkCardsInput = document.getElementById("bulkCardsInput");
     const autoFixNewlineBtn = document.getElementById("autoFixNewlineBtn");
+    const toggleSemicolonModeBtn = document.getElementById("toggleSemicolonModeBtn");
+    const bulkInputGuideText = document.getElementById("bulkInputGuideText");
     const addBulkCardBtn = document.getElementById("addBulkCardBtn");
     const splitDeckCheckbox = document.getElementById("splitDeckCheckbox");
     const splitLimitRow = document.getElementById("splitLimitRow");
     const splitLimitInput = document.getElementById("splitLimitInput");
+
+    // Modal Edit Elements
+    const editDeckModal = document.getElementById("editDeckModal");
+    const editCardsListBody = document.getElementById("editCardsListBody");
+    const closeEditModalBtn = document.getElementById("closeEditModalBtn");
+    const cancelEditModalBtn = document.getElementById("cancelEditModalBtn");
+    const saveEditModalBtn = document.getElementById("saveEditModalBtn");
+    const addNewCardRowBtn = document.getElementById("addNewCardRowBtn");
 
     const startMatchBtn = document.getElementById("startMatchBtn");
     const startTypingTestBtn = document.getElementById("startTypingTestBtn");
@@ -2230,7 +2345,7 @@
       openDeck(newDeck.id);
     });
 
-    // ================= 11. FLASHCARD & CHUYỂN ĐỔI TỪ LOẠI =================
+    // ================= 11. FLASHCARD, MODAL SỬA & WORD FAMILY =================
     function openDeck(id) {
       currentDeckId = id;
       currentCardIndex = 0;
@@ -2360,39 +2475,155 @@
       splitLimitRow.classList.toggle("hidden", !e.target.checked);
     });
 
-    // ================= BỘ XỬ LÝ DÁN & TÁCH DÒNG THÔNG MINH CHO NOTEBOOKLM =================
-    // 1. Can thiệp sự kiện paste: bắt đúng text thuần có ký tự xuống dòng
-    bulkCardsInput.addEventListener("paste", (e) => {
-      const clipboard = e.clipboardData || window.clipboardData;
-      if (!clipboard) return;
+    // --- CHỨC NĂNG CHỈNH SỬA TOÀN BỘ THẺ TRONG HỌC PHẦN (MODAL) ---
+    function renderEditCardsModal() {
+      const curDeck = decks.find(d => d.id === currentDeckId);
+      if (!curDeck) return;
+      editCardsListBody.innerHTML = "";
 
-      const plainText = clipboard.getData("text/plain");
-      if (plainText && (plainText.includes("\n") || plainText.includes("\r"))) {
-        e.preventDefault();
-        // Chèn trực tiếp văn bản có \n chuẩn vào vị trí con trỏ
-        const start = bulkCardsInput.selectionStart;
-        const end = bulkCardsInput.selectionEnd;
-        const currentVal = bulkCardsInput.value;
-        const normalized = plainText.replace(/\r\n/g, "\n").replace(/\r/g, "\n");
-        bulkCardsInput.value = currentVal.substring(0, start) + normalized + currentVal.substring(end);
-        bulkCardsInput.selectionStart = bulkCardsInput.selectionEnd = start + normalized.length;
+      if (curDeck.cards.length === 0) {
+        editCardsListBody.innerHTML = `<p class="hint-text" style="text-align: center; padding: 20px;">Học phần này hiện chưa có thẻ nào. Bấm 'Thêm thẻ mới' bên dưới để bắt đầu!</p>`;
+        return;
+      }
+
+      curDeck.cards.forEach((c, idx) => {
+        const row = document.createElement("div");
+        row.className = "edit-card-row";
+        row.innerHTML = `
+          <span class="edit-card-num">#${idx + 1}</span>
+          <input type="text" class="edit-term-input" placeholder="Thuật ngữ" value="${c.term.replace(/"/g, '&quot;')}">
+          <input type="text" class="edit-def-input" placeholder="Định nghĩa" value="${c.def.replace(/"/g, '&quot;')}">
+          <button class="delete-btn" style="position: static;" title="Xóa thẻ này">&times;</button>
+        `;
+
+        row.querySelector(".delete-btn").addEventListener("click", () => {
+          row.remove();
+          updateModalCardNumbers();
+        });
+
+        editCardsListBody.appendChild(row);
+      });
+    }
+
+    function updateModalCardNumbers() {
+      const rows = editCardsListBody.querySelectorAll(".edit-card-row");
+      rows.forEach((r, idx) => {
+        r.querySelector(".edit-card-num").textContent = `#${idx + 1}`;
+      });
+    }
+
+    openEditDeckModalBtn.addEventListener("click", () => {
+      renderEditCardsModal();
+      editDeckModal.classList.remove("hidden");
+    });
+
+    closeEditModalBtn.addEventListener("click", () => editDeckModal.classList.add("hidden"));
+    cancelEditModalBtn.addEventListener("click", () => editDeckModal.classList.add("hidden"));
+
+    addNewCardRowBtn.addEventListener("click", () => {
+      const total = editCardsListBody.querySelectorAll(".edit-card-row").length;
+      const row = document.createElement("div");
+      row.className = "edit-card-row";
+      row.innerHTML = `
+        <span class="edit-card-num">#${total + 1}</span>
+        <input type="text" class="edit-term-input" placeholder="Thuật ngữ mới">
+        <input type="text" class="edit-def-input" placeholder="Định nghĩa mới">
+        <button class="delete-btn" style="position: static;" title="Xóa thẻ này">&times;</button>
+      `;
+      row.querySelector(".delete-btn").addEventListener("click", () => {
+        row.remove();
+        updateModalCardNumbers();
+      });
+      editCardsListBody.appendChild(row);
+      row.querySelector(".edit-term-input").focus();
+    });
+
+    saveEditModalBtn.addEventListener("click", () => {
+      const curDeck = decks.find(d => d.id === currentDeckId);
+      if (!curDeck) return;
+
+      const updatedCards = [];
+      const rows = editCardsListBody.querySelectorAll(".edit-card-row");
+
+      rows.forEach(r => {
+        const t = r.querySelector(".edit-term-input").value.trim();
+        const d = r.querySelector(".edit-def-input").value.trim();
+        if (t && d) {
+          // Bảo lưu dữ liệu Word Family nếu từ gốc không đổi
+          const oldCard = curDeck.cards.find(oc => oc.term === t);
+          updatedCards.push({
+            term: t,
+            def: d,
+            pos: oldCard ? oldCard.pos : undefined,
+            family: oldCard ? oldCard.family : undefined
+          });
+        }
+      });
+
+      recordState();
+      curDeck.cards = updatedCards;
+      saveData();
+      editDeckModal.classList.add("hidden");
+      currentCardIndex = 0;
+      renderCard();
+      alert(`Đã lưu thành công ${updatedCards.length} thẻ ghi nhớ!`);
+    });
+
+    // ================= BỘ PHÂN TÍCH TÁCH THẺ SIÊU CẤP CHO GEMINI NOTEBOOK & DẤU ; =================
+    // Chuyển đổi qua lại giữa chế độ dấu ; và chế độ xuống dòng
+    toggleSemicolonModeBtn.addEventListener("click", () => {
+      isSemicolonMode = !isSemicolonMode;
+      if (isSemicolonMode) {
+        toggleSemicolonModeBtn.textContent = "🔤 Chế độ dấu (;): BẬT";
+        toggleSemicolonModeBtn.style.color = "#4f46e5";
+        toggleSemicolonModeBtn.style.borderColor = "#818cf8";
+        bulkInputGuideText.innerHTML = `Cú pháp hiện tại: <strong>Thuật ngữ 1 , Nghĩa 1 ; Thuật ngữ 2 , Nghĩa 2</strong> (Dùng dấu <code>;</code> để ngăn cách)`;
+      } else {
+        toggleSemicolonModeBtn.textContent = "🔤 Chế độ dấu (;): TẮT";
+        toggleSemicolonModeBtn.style.color = "var(--text-sub)";
+        toggleSemicolonModeBtn.style.borderColor = "var(--border)";
+        bulkInputGuideText.innerHTML = `Cú pháp: <strong>Thuật ngữ , Định nghĩa</strong> (Mỗi từ 1 dòng hoặc dùng nút sửa xuống dòng bên cạnh)`;
       }
     });
 
-    // 2. Hàm thông minh tự phục hồi ngắt dòng nếu bị dính thành 1 dòng
+    // Thuật toán tách chuỗi thông minh (Hỗ trợ 100% văn bản dán 1 dòng từ Gemini Notebook)
     function autoSplitMergedLines(text) {
       if (!text) return "";
       let t = text.trim();
 
-      // Nếu đã có nhiều hơn 1 dòng thì giữ nguyên
-      if (t.split("\n").length > 2) return t;
+      // Nếu người dùng sử dụng dấu chấm phẩy (;), tách ngay lập tức
+      if (t.includes(";")) {
+        return t.split(";").map(s => s.trim()).filter(Boolean).join("\n");
+      }
 
-      // Biểu thức tách khi các mục bị dồn lại: phát hiện ranh giới giữa [Nghĩa tiếng Việt] và [Từ tiếng Anh tiếp theo]
-      // Ví dụ: "...Mức nền Dopamine, Chất dẫn truyền..." -> ngắt trước "Dopamine,"
-      const regex = /([a-zA-ZÀ-ỹ0-9\/\s\(\)]+?)\s+([A-Za-z][A-Za-z0-9\s\-\_]{1,35}\s*\[?[^\]]*\]?\s*[,，])/g;
+      // Nếu đã có nhiều dòng sẵn thì giữ nguyên
+      if (t.split("\n").length > 3) return t;
+
+      // Bộ tách tự động chuẩn xác cho văn bản dán 1 hàng:
+      // Tìm vị trí: [Dấu phẩy định nghĩa] -> [Đoạn nghĩa tiếng Việt/tiếng nước ngoài] -> [KHOẢNG TRẮNG] -> [Từ tiếng Anh tiếp theo viết hoa] -> [Dấu phẩy tiếp theo]
+      // Ví dụ: "...theo băng ghi âm Language immersion, Sự đắm mình..."
+      const pattern = /,\s*([^,]+?)\s+([A-Z][A-Za-z0-9\s\-\_]{1,40}\s*\[?[^\]]*\]?\s*[,，])/g;
       
-      let fixed = t.replace(regex, "$1\n$2");
-      return fixed;
+      // Chạy vòng lặp thay thế cho đến khi toàn bộ các từ được ngắt dòng hoàn chỉnh
+      let previous;
+      do {
+        previous = t;
+        t = t.replace(pattern, ",\n$1\n$2");
+      } while (t !== previous);
+
+      // Xử lý làm sạch các dòng lẻ
+      const rawRows = t.split("\n").map(r => r.trim()).filter(Boolean);
+      const cleanRows = [];
+      for (let i = 0; i < rawRows.length; i++) {
+        if (rawRows[i].includes(",") || rawRows[i].includes("，")) {
+          cleanRows.push(rawRows[i]);
+        } else if (cleanRows.length > 0) {
+          // Ghép lại phần nghĩa bị rớt dòng
+          cleanRows[cleanRows.length - 1] += " " + rawRows[i];
+        }
+      }
+
+      return cleanRows.join("\n");
     }
 
     autoFixNewlineBtn.addEventListener("click", () => {
@@ -2401,31 +2632,33 @@
       bulkCardsInput.value = autoSplitMergedLines(raw);
     });
 
-    // 3. Hàm nạp danh sách từ hoàn chỉnh
+    // Nạp thẻ vào học phần
     addBulkCardBtn.addEventListener("click", () => {
       let rawText = bulkCardsInput.value;
       if (!rawText || !rawText.trim()) return alert("Vui lòng nhập nội dung theo cấu trúc!");
 
-      // Tự động kích hoạt bộ phục hồi ngắt dòng nếu văn bản bị dính
-      rawText = autoSplitMergedLines(rawText);
+      // 1. Phân tách dòng tùy theo chế độ
+      let chunksList = [];
+      if (isSemicolonMode || rawText.includes(";")) {
+        chunksList = rawText.split(";").map(s => s.trim()).filter(Boolean);
+      } else {
+        rawText = autoSplitMergedLines(rawText);
+        chunksList = rawText.split(/\r\n|[\r\n\u2028\u2029]/).map(s => s.trim()).filter(Boolean);
+      }
 
-      // Tách mọi kiểu xuống dòng
-      const lines = rawText.split(/\r\n|[\r\n\u2028\u2029]/);
       const parsedCards = [];
 
-      lines.forEach((line) => {
-        const trimmedLine = line.trim();
-        if (!trimmedLine) return;
-
-        let commaIndex = trimmedLine.indexOf(",");
-        if (commaIndex === -1) commaIndex = trimmedLine.indexOf("，");
+      chunksList.forEach((line) => {
+        let commaIndex = line.indexOf(",");
+        if (commaIndex === -1) commaIndex = line.indexOf("，");
 
         if (commaIndex !== -1) {
-          const rawTermPart = trimmedLine.slice(0, commaIndex).trim();
-          const def = trimmedLine.slice(commaIndex + 1).trim();
+          const rawTermPart = line.slice(0, commaIndex).trim();
+          const def = line.slice(commaIndex + 1).trim();
 
           if (!rawTermPart || !def) return;
 
+          // Hỗ trợ bóc tách cú pháp Word Family nếu có: active [adj | n: activity]
           const match = rawTermPart.match(/^(.*?)\s*\[(.*?)\]$/);
           if (match) {
             const baseWord = match[1].trim();
@@ -2463,7 +2696,7 @@
       });
 
       if (parsedCards.length === 0) {
-        return alert("Không thể nhận diện danh sách thẻ! Hãy đảm bảo mỗi dòng có dạng: Thuật ngữ , Định nghĩa");
+        return alert("Không thể nhận diện danh sách thẻ! Hãy đảm bảo mỗi từ có dạng 'Thuật ngữ , Định nghĩa'. Nếu dán dính dòng, hãy bấm nút '🪄 Tự động sửa xuống dòng'!");
       }
 
       recordState();
@@ -2481,6 +2714,7 @@
         return;
       }
 
+      // Tách thành nhiều học phần .1, .2, .3...
       const chunks = [];
       for (let i = 0; i < parsedCards.length; i += limit) {
         chunks.push(parsedCards.slice(i, i + limit));
@@ -2532,7 +2766,7 @@
 
       currentMatchRound = 0;
       matchStartTime = Date.now();
-      matchTimer.textContent = "⏱️ 0.0s";
+      matchTimer.textContent = "⏱️️ 0.0s";
       matchTimerInterval = setInterval(() => {
         const elapsed = ((Date.now() - matchStartTime) / 1000).toFixed(1);
         matchTimer.textContent = `⏱️ ${elapsed}s`;
@@ -2891,5 +3125,3 @@
   </script>
 </body>
 </html>
-
-```
