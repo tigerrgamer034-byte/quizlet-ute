@@ -34,6 +34,8 @@
       --match-light: #fdf2f8;
       --ai-color: #8b5cf6;
       --ai-light: #f5f3ff;
+      --listening-color: #0d9488;
+      --listening-hover: #0f766e;
       --radius-sm: 8px;
       --radius-md: 14px;
       --radius-lg: 20px;
@@ -358,6 +360,15 @@
       background-color: #7c3aed;
     }
 
+    .btn-listening {
+      background-color: var(--listening-color);
+      color: white;
+    }
+
+    .btn-listening:hover {
+      background-color: var(--listening-hover);
+    }
+
     .btn-active-recall {
       background-color: #f1f5f9;
       color: var(--text-sub);
@@ -394,6 +405,22 @@
 
     .audio-btn:hover {
       background: var(--primary);
+      color: white;
+      transform: scale(1.08);
+    }
+
+    .audio-btn.listening-hero-btn {
+      width: 76px;
+      height: 76px;
+      font-size: 2.2rem;
+      background: #ccfbf1;
+      color: var(--listening-color);
+      border: 2px solid #99f6e4;
+      box-shadow: var(--shadow-md);
+    }
+
+    .audio-btn.listening-hero-btn:hover {
+      background: var(--listening-color);
       color: white;
       transform: scale(1.08);
     }
@@ -1553,6 +1580,7 @@
             <button class="btn btn-match" id="startMatchBtn">🧩 Ghép thẻ (Match)</button>
             <button class="btn btn-warning" id="startTypingTestBtn">✍️ Gõ Tiếng Việt</button>
             <button class="btn btn-info" id="startReverseTypingTestBtn">📖 Gõ Tiếng Anh</button>
+            <button class="btn btn-listening" id="startListeningTestBtn">🎧 Listening</button>
             <button class="btn btn-primary" id="startMcqTestBtn">🎯 Trắc nghiệm</button>
           </div>
         </div>
@@ -1648,9 +1676,10 @@
             <span id="testScoreTracker" style="color: var(--primary);">Điểm: 0</span>
           </div>
 
-          <div class="test-prompt-row">
+          <div class="test-prompt-row" id="testPromptRow">
             <div class="test-prompt" id="testPromptText">Thuật ngữ hiển thị ở đây</div>
             <button class="audio-btn hidden" id="testAudioBtn" title="Phát âm từ vựng">🔊</button>
+            <span id="listeningPromptHint" class="hint-text hidden" style="font-weight: 600; font-size: 0.95rem;">Bấm vào loa để nghe từ tiếng Anh và gõ lại bên dưới</span>
           </div>
 
           <div id="typingArea">
@@ -1659,11 +1688,11 @@
             </div>
 
             <div class="feedback-box hidden" id="feedbackBox">
-              <div class="feedback-title">Chưa hoàn toàn chính xác!</div>
-              <div><strong>Đáp án gốc:</strong> <span id="correctAnswerText" style="color: var(--success); font-weight: 700;"></span></div>
+              <div class="feedback-title" id="feedbackTitle">Chưa hoàn toàn chính xác!</div>
+              <div><strong id="correctAnswerLabel">Đáp án gốc:</strong> <span id="correctAnswerText" style="color: var(--success); font-weight: 700;"></span></div>
               <div><strong>Câu trả lời của bạn:</strong> <span id="userAnswerText" style="color: var(--danger); font-weight: 700;"></span></div>
               
-              <div class="feedback-actions">
+              <div class="feedback-actions" id="feedbackActionsRow">
                 <button class="btn btn-success" id="acceptCloseBtn">
                   <span class="key-badge">Q</span> Chấp nhận (Đúng tương đối)
                 </button>
@@ -1858,6 +1887,7 @@
     let needReviewCards = [];
     let isActiveRecallMode = false;
     let isSemicolonMode = false;
+    let listeningAutoNextTimer = null;
 
     // Trạng thái AI Tutor
     let currentAiCard = null;
@@ -1965,14 +1995,17 @@
     const startMatchBtn = document.getElementById("startMatchBtn");
     const startTypingTestBtn = document.getElementById("startTypingTestBtn");
     const startReverseTypingTestBtn = document.getElementById("startReverseTypingTestBtn");
+    const startListeningTestBtn = document.getElementById("startListeningTestBtn");
     const startMcqTestBtn = document.getElementById("startMcqTestBtn");
 
     const testDeckTitle = document.getElementById("testDeckTitle");
     const toggleActiveRecallBtn = document.getElementById("toggleActiveRecallBtn");
     const testProgress = document.getElementById("testProgress");
     const testScoreTracker = document.getElementById("testScoreTracker");
+    const testPromptRow = document.getElementById("testPromptRow");
     const testPromptText = document.getElementById("testPromptText");
     const testAudioBtn = document.getElementById("testAudioBtn");
+    const listeningPromptHint = document.getElementById("listeningPromptHint");
     const typingArea = document.getElementById("typingArea");
     const mcqArea = document.getElementById("mcqArea");
     const revealMcqBtn = document.getElementById("revealMcqBtn");
@@ -1980,8 +2013,11 @@
     const testAnswerInput = document.getElementById("testAnswerInput");
     const submitAnswerBtn = document.getElementById("submitAnswerBtn");
     const feedbackBox = document.getElementById("feedbackBox");
+    const feedbackTitle = document.getElementById("feedbackTitle");
+    const correctAnswerLabel = document.getElementById("correctAnswerLabel");
     const correctAnswerText = document.getElementById("correctAnswerText");
     const userAnswerText = document.getElementById("userAnswerText");
+    const feedbackActionsRow = document.getElementById("feedbackActionsRow");
     const acceptCloseBtn = document.getElementById("acceptCloseBtn");
     const markRetryBtn = document.getElementById("markRetryBtn");
     const exitTestBtn = document.getElementById("exitTestBtn");
@@ -3142,10 +3178,10 @@ Quy tắc trình bày bắt buộc:
 - Trả lời đầy đủ, trọn vẹn ý, tuyệt đối không bỏ lửng câu.
 - Đi thẳng vào trọng tâm, ngắn gọn, dễ đọc.
 1. Khi người học đặt câu:
-   - Nhận xét ngữ pháp & độ tự nhiên của từ "${currentAiCard.term}".
-   - Đề xuất 2 cách viết chuẩn bản xứ (1 câu sửa nhẹ giữ nguyên ý của người học + 1 câu nâng cấp hay hơn).
+  - Nhận xét ngữ pháp & độ tự nhiên của từ "${currentAiCard.term}".
+  - Đề xuất 2 cách viết chuẩn bản xứ (1 câu sửa nhẹ giữ nguyên ý của người học + 1 câu nâng cấp hay hơn).
 2. Khi người học hỏi thêm ở các lượt sau:
-   - Giữ mạch hội thoại và giải thích rõ ràng, dễ hiểu.`;
+  - Giữ mạch hội thoại và giải thích rõ ràng, dễ hiểu.`;
 
         const requestBody = {
           system_instruction: {
@@ -3337,6 +3373,7 @@ Quy tắc trình bày bắt buộc:
 
     startTypingTestBtn.addEventListener("click", () => startTestingFlow("TYPING"));
     startReverseTypingTestBtn.addEventListener("click", () => startTestingFlow("REVERSE_TYPING"));
+    startListeningTestBtn.addEventListener("click", () => startTestingFlow("LISTENING"));
     startMcqTestBtn.addEventListener("click", () => startTestingFlow("MCQ"));
 
     function startTestingFlow(mode) {
@@ -3352,7 +3389,8 @@ Quy tắc trình bày bắt buộc:
     }
 
     function initTest(cardsArray, deckName) {
-      testDeck = cardsArray;
+      clearTimeout(listeningAutoNextTimer);
+      testDeck = shuffleArray(cardsArray);
       testDeckTitle.textContent = deckName;
       testIndex = 0;
       testScore = 0;
@@ -3373,9 +3411,15 @@ Quy tắc trình bày bắt buộc:
     }
 
     function renderTestQuestion() {
+      clearTimeout(listeningAutoNextTimer);
       const currentItem = testDeck[testIndex];
       testProgress.textContent = `Câu ${testIndex + 1} / ${testDeck.length}`;
       testScoreTracker.textContent = `Điểm: ${testScore}`;
+
+      testPromptRow.style.flexDirection = "row";
+      testPromptText.classList.remove("hidden");
+      testAudioBtn.classList.remove("listening-hero-btn");
+      listeningPromptHint.classList.add("hidden");
 
       if (testMode === "TYPING") {
         testPromptText.textContent = currentItem.term;
@@ -3387,6 +3431,14 @@ Quy tắc trình bày bắt buộc:
         testAnswerInput.placeholder = "Nhập từ Tiếng Anh tương ứng...";
         testAudioBtn.classList.add("hidden");
         setupTypingInput();
+      } else if (testMode === "LISTENING") {
+        testPromptRow.style.flexDirection = "column";
+        testPromptText.classList.add("hidden");
+        testAudioBtn.classList.remove("hidden");
+        testAudioBtn.classList.add("listening-hero-btn");
+        listeningPromptHint.classList.remove("hidden");
+        testAnswerInput.placeholder = "Nghe và gõ từ Tiếng Anh bạn nghe được...";
+        setupTypingInput();
       } else {
         testPromptText.textContent = currentItem.term;
         testAudioBtn.classList.remove("hidden");
@@ -3397,10 +3449,16 @@ Quy tắc trình bày bắt buộc:
     testAudioBtn.addEventListener("click", () => {
       const currentItem = testDeck[testIndex];
       speakText(currentItem.term);
+      if (testMode === "LISTENING" && !testAnswerInput.disabled) {
+        testAnswerInput.focus();
+      }
     });
 
     function setupTypingInput() {
       feedbackBox.classList.add("hidden");
+      feedbackTitle.textContent = "Chưa hoàn toàn chính xác!";
+      correctAnswerLabel.textContent = "Đáp án gốc:";
+      feedbackActionsRow.classList.remove("hidden");
       submitAnswerBtn.classList.remove("hidden");
       testAnswerInput.value = "";
       testAnswerInput.disabled = false;
@@ -3463,7 +3521,7 @@ Quy tắc trình bày bắt buộc:
     function handleCheckTypingAnswer() {
       const userAns = testAnswerInput.value.trim();
       const currentItem = testDeck[testIndex];
-      const correctAns = (testMode === "REVERSE_TYPING") ? currentItem.term : currentItem.def;
+      const correctAns = (testMode === "REVERSE_TYPING" || testMode === "LISTENING") ? currentItem.term : currentItem.def;
 
       if (!userAns) return alert("Vui lòng nhập câu trả lời của bạn!");
 
@@ -3477,9 +3535,23 @@ Quy tắc trình bày bắt buộc:
         setTimeout(() => nextTestQuestion(), 800);
       } else {
         testAnswerInput.classList.add("incorrect");
-        correctAnswerText.textContent = correctAns;
         userAnswerText.textContent = userAns;
-        feedbackBox.classList.remove("hidden");
+
+        if (testMode === "LISTENING") {
+          feedbackTitle.textContent = "Chưa chính xác!";
+          correctAnswerLabel.textContent = "Từ loa đã phát âm:";
+          correctAnswerText.textContent = `${currentItem.term} (${currentItem.def})`;
+          feedbackActionsRow.classList.add("hidden");
+          feedbackBox.classList.remove("hidden");
+          needReviewCards.push(currentItem);
+          listeningAutoNextTimer = setTimeout(() => nextTestQuestion(), 1800);
+        } else {
+          feedbackTitle.textContent = "Chưa hoàn toàn chính xác!";
+          correctAnswerLabel.textContent = "Đáp án gốc:";
+          correctAnswerText.textContent = correctAns;
+          feedbackActionsRow.classList.remove("hidden");
+          feedbackBox.classList.remove("hidden");
+        }
       }
     }
 
@@ -3517,6 +3589,7 @@ Quy tắc trình bày bắt buộc:
     });
 
     function nextTestQuestion() {
+      clearTimeout(listeningAutoNextTimer);
       testIndex++;
       if (testIndex < testDeck.length) {
         renderTestQuestion();
@@ -3554,9 +3627,15 @@ Quy tắc trình bày bắt buộc:
       initTest(shuffleArray(needReviewCards), currentDeckTitle.textContent + " (Ôn lại)");
     });
 
-    finishTestBtn.addEventListener("click", () => openDeck(currentDeckId));
+    finishTestBtn.addEventListener("click", () => {
+      clearTimeout(listeningAutoNextTimer);
+      openDeck(currentDeckId);
+    });
     exitTestBtn.addEventListener("click", () => {
-      if (confirm("Thoát bài kiểm tra?")) openDeck(currentDeckId);
+      if (confirm("Thoát bài kiểm tra?")) {
+        clearTimeout(listeningAutoNextTimer);
+        openDeck(currentDeckId);
+      }
     });
 
     // ================= 16. KHỞI CHẠY =================
